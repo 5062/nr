@@ -59,7 +59,7 @@ NrFhControl::GetTypeId()
                           "of a cell.",
                           UintegerValue(1000),
                           MakeUintegerAccessor(&NrFhControl::SetCellFhCapacity),
-                          MakeUintegerChecker<uint32_t>(0, 150000))
+                          MakeUintegerChecker<uint64_t>(0, 1000000))
             .AddAttribute("OverheadDyn",
                           "The overhead for dynamic adaptation (in bits)",
                           UintegerValue(32),
@@ -169,7 +169,7 @@ NrFhControl::DoGetFhControlMethod() const
 }
 
 void
-NrFhControl::SetCellFhCapacity(uint32_t capacity)
+NrFhControl::SetCellFhCapacity(uint64_t capacity)
 {
     NS_LOG_FUNCTION(this);
     m_fhCapacity = capacity;
@@ -438,7 +438,7 @@ NrFhControl::DoGetDoesAllocationFit(uint16_t bwpId, uint32_t mcs, uint32_t nRegs
 
     if (m_allocThrPerBwp.find(bwpId) == m_allocThrPerBwp.end()) // bwpId not in the map
     {
-        if (thr < (m_fhCapacity / static_cast<uint32_t>(numOfActiveBwps) * 1e6))
+        if (thr < (m_fhCapacity / static_cast<uint64_t>(numOfActiveBwps) * 1e6))
         {
             m_allocThrPerBwp.insert(std::make_pair(bwpId, thr));
             NS_LOG_DEBUG("BWP not in the map, Allocation can be included. BWP Thr: "
@@ -449,7 +449,7 @@ NrFhControl::DoGetDoesAllocationFit(uint16_t bwpId, uint32_t mcs, uint32_t nRegs
         return false;
     } // bwp in the map & we can store the allocation
     if ((m_allocThrPerBwp[bwpId] + thr) <
-        (m_fhCapacity / static_cast<uint32_t>(numOfActiveBwps) * 1e6))
+        (m_fhCapacity / static_cast<uint64_t>(numOfActiveBwps) * 1e6))
     {
         m_allocThrPerBwp[bwpId] += thr;
         NS_LOG_DEBUG(
@@ -468,7 +468,7 @@ NrFhControl::DoGetMaxMcsAssignable(uint16_t bwpId, uint32_t reg, uint32_t rnti, 
     NS_ASSERT_MSG(numOfActiveBwps > 0, "No Active BWPs, sth is wrong");
     NS_ASSERT_MSG(m_enableModComp == true,
                   "DoGetMaxMcsAssignable has no sense without modulation compression enabled");
-    uint32_t availableCapacity = m_fhCapacity / static_cast<uint32_t>(numOfActiveBwps);
+    uint64_t availableCapacity = m_fhCapacity / static_cast<uint64_t>(numOfActiveBwps);
 
     uint16_t numActiveUes = GetNumberActiveUes(bwpId);
     NS_LOG_INFO("BwpId: " << bwpId << " Number of Active UEs: " << numActiveUes);
@@ -520,7 +520,7 @@ NrFhControl::DoGetMaxRegAssignable(uint16_t bwpId, uint32_t mcs, uint32_t rnti, 
     uint16_t numOfActiveBwps =
         GetNumberActiveBwps(); // considers only active BWPs with data in queue
     NS_ASSERT_MSG(numOfActiveBwps > 0, "No Active BWPs, sth is wrong");
-    uint32_t availableCapacity = m_fhCapacity / static_cast<uint32_t>(numOfActiveBwps);
+    uint64_t availableCapacity = m_fhCapacity / static_cast<uint64_t>(numOfActiveBwps);
 
     uint16_t numActiveUes = GetNumberActiveUes(bwpId);
     NS_LOG_INFO("BwpId: " << bwpId << " Number of Active UEs: " << numActiveUes);
