@@ -51,8 +51,12 @@ struct BearerTestData
      * @param s the packet size
      * @param i the inter packet interval in seconds
      */
-    BearerTestData(uint32_t n, uint32_t s, double i);
-
+    BearerTestData(uint32_t n, uint32_t s, double i)
+        : numPkts(n),
+          pktSize(s),
+          interPacketInterval(Seconds(i))
+    {
+    }
     uint32_t numPkts;         ///< the number of packets
     uint32_t pktSize;         ///< the packet size
     Time interPacketInterval; ///< the inter packet interval time
@@ -63,13 +67,6 @@ struct BearerTestData
     Ptr<PacketSink> ulServerApp;  ///< the UL server app
     Ptr<Application> ulClientApp; ///< the UL client app
 };
-
-BearerTestData::BearerTestData(uint32_t n, uint32_t s, double i)
-    : numPkts(n),
-      pktSize(s),
-      interPacketInterval(Seconds(i))
-{
-}
 
 /// UeTestData structure
 struct UeTestData
