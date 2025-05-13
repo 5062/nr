@@ -140,14 +140,7 @@ class BeamManager : public Object
      * @param sector sector
      * @param elevation elevation
      */
-    void SetSector(uint16_t sector, double elevation) const;
-
-    /**
-     * @brief Set the Sector
-     * @param azimuth azimuth
-     * @param zenith zenith
-     */
-    void SetSectorAz(double azimuth, double zenith) const;
+    void SetSector(double sector, double elevation) const;
 
   private:
     Ptr<UniformPlanarArray>

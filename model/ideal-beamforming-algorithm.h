@@ -62,16 +62,6 @@ class CellScanBeamforming : public IdealBeamformingAlgorithm
     static TypeId GetTypeId();
 
     /**
-     * @return Gets value of BeamSearchAngleStep attribute
-     */
-    double GetBeamSearchAngleStep() const;
-
-    /**
-     * @brief Sets the value of BeamSearchAngleStep attribute
-     */
-    void SetBeamSearchAngleStep(double beamSearchAngleStep);
-
-    /**
      * @brief constructor
      */
     CellScanBeamforming() = default;
@@ -93,46 +83,7 @@ class CellScanBeamforming : public IdealBeamformingAlgorithm
         const Ptr<NrSpectrumPhy>& ueSpectrumPhy) const override;
 
   private:
-    double m_beamSearchAngleStep{30}; //!< the beam search angle step attribute
-};
-
-/**
- * @ingroup gnb-phy
- * @brief The CellScanBeamformingAzimuthZenith class
- */
-class CellScanBeamformingAzimuthZenith : public IdealBeamformingAlgorithm
-{
-  public:
-    /**
-     * @brief Get the type id
-     * @return the type id of the class
-     */
-    static TypeId GetTypeId();
-
-    /**
-     * @brief constructor
-     */
-    CellScanBeamformingAzimuthZenith() = default;
-
-    /**
-     * @brief destructor
-     */
-    ~CellScanBeamformingAzimuthZenith() override = default;
-
-    /**
-     * @brief Function that generates the beamforming vectors for a pair of
-     * communicating devices by using cell scan method
-     * @param [in] gnbSpectrumPhy the spectrum phy of the gNB
-     * @param [in] ueSpectrumPhy the spectrum phy of the UE
-     * @return the beamforming vector pair of the gNB and the UE
-     */
-    BeamformingVectorPair GetBeamformingVectors(
-        const Ptr<NrSpectrumPhy>& gnbSpectrumPhy,
-        const Ptr<NrSpectrumPhy>& ueSpectrumPhy) const override;
-
-  private:
-    std::vector<double> m_azimuth{-56.25, -33.75, -11.25, 11.25, 33.75, 56.25};
-    std::vector<double> m_zenith{112.5, 157.5};
+    uint8_t m_oversamplingFactor; //!< Number of samples per row and per column
 };
 
 /**
