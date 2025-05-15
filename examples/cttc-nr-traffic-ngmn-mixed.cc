@@ -1082,7 +1082,6 @@ main(int argc, char* argv[])
      * Low-Latency configuration and object creation:
      */
     UdpClientHelper dlClientLowLat;
-    dlClientLowLat.SetAttribute("RemotePort", UintegerValue(dlPortLowLat));
     dlClientLowLat.SetAttribute("MaxPackets", UintegerValue(0xFFFFFFFF));
     dlClientLowLat.SetAttribute("PacketSize", UintegerValue(udpPacketSize));
     // dlClientLowLat.SetAttribute ("Interval", TimeValue (Seconds (1.0/lambda)));
@@ -1130,6 +1129,9 @@ main(int argc, char* argv[])
             }
         }
     }
+
+    // We need to increase RLC buffer sizes for large files
+    Config::SetDefault("ns3::NrRlcUm::MaxTxBufferSize", UintegerValue(999999999));
 
     /*
      * Let's install the applications!
@@ -1747,12 +1749,17 @@ main(int argc, char* argv[])
             // with destination address set to the address of the UE
             if (direction == "DL")
             {
-                dlClientLowLat.SetAttribute("RemoteAddress", AddressValue(ueAddress));
+                dlClientLowLat.SetAttribute(
+                    "Remote",
+                    AddressValue(addressUtils::ConvertToSocketAddress(ueAddress, dlPortLowLat)));
                 clientApps.Add(dlClientLowLat.Install(remoteHost));
             }
             else
             {
-                dlClientLowLat.SetAttribute("RemoteAddress", AddressValue(remoteHostIpv4Address));
+                dlClientLowLat.SetAttribute(
+                    "Remote",
+                    AddressValue(
+                        addressUtils::ConvertToSocketAddress(remoteHostIpv4Address, dlPortLowLat)));
                 clientApps.Add(dlClientLowLat.Install(ue));
             }
             // Activate a dedicated bearer for the traffic type
@@ -1781,12 +1788,17 @@ main(int argc, char* argv[])
             // host, with destination address set to the address of the UE
             if (direction == "DL")
             {
-                dlClientLowLat.SetAttribute("RemoteAddress", AddressValue(ueAddress));
+                dlClientLowLat.SetAttribute(
+                    "Remote",
+                    AddressValue(addressUtils::ConvertToSocketAddress(ueAddress, dlPortLowLat)));
                 clientApps.Add(dlClientLowLat.Install(remoteHost));
             }
             else
             {
-                dlClientLowLat.SetAttribute("RemoteAddress", AddressValue(remoteHostIpv4Address));
+                dlClientLowLat.SetAttribute(
+                    "Remote",
+                    AddressValue(
+                        addressUtils::ConvertToSocketAddress(remoteHostIpv4Address, dlPortLowLat)));
                 clientApps.Add(dlClientLowLat.Install(ue));
             }
             // Activate a dedicated bearer for the traffic type
@@ -1815,12 +1827,17 @@ main(int argc, char* argv[])
             // with destination address set to the address of the UE
             if (direction == "DL")
             {
-                dlClientLowLat.SetAttribute("RemoteAddress", AddressValue(ueAddress));
+                dlClientLowLat.SetAttribute(
+                    "Remote",
+                    AddressValue(addressUtils::ConvertToSocketAddress(ueAddress, dlPortLowLat)));
                 clientApps.Add(dlClientLowLat.Install(remoteHost));
             }
             else
             {
-                dlClientLowLat.SetAttribute("RemoteAddress", AddressValue(remoteHostIpv4Address));
+                dlClientLowLat.SetAttribute(
+                    "Remote",
+                    AddressValue(
+                        addressUtils::ConvertToSocketAddress(remoteHostIpv4Address, dlPortLowLat)));
                 clientApps.Add(dlClientLowLat.Install(ue));
             }
             // Activate a dedicated bearer for the traffic type
@@ -1909,7 +1926,8 @@ main(int argc, char* argv[])
             // Measure the duration of the flow from receiver's perspective
             // double rxDuration = i->second.timeLastRxPacket.GetSeconds () -
             // i->second.timeFirstTxPacket.GetSeconds ();
-            double rxDuration = (simTime - appStartTime).GetSeconds();
+            double rxDuration =
+                (i->second.timeLastRxPacket - i->second.timeFirstRxPacket).GetSeconds();
 
             averageFlowThroughput += i->second.rxBytes * 8.0 / rxDuration / 1000 / 1000;
             averageFlowDelay += 1000 * i->second.delaySum.GetSeconds() / i->second.rxPackets;
