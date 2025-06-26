@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <functional>
 #include <numeric>
+#include <random>
 
 namespace ns3
 {
@@ -150,9 +151,10 @@ NrMacSchedulerTdma::AssignRBGTDMA(uint32_t symAvail,
         }
         GetFirst GetUe;
 
+        std::random_device rd;
+        std::mt19937 generator(rd());
+        std::shuffle(ueVector.begin(), ueVector.end(), generator);
         auto schedInfoIt = ueVector.begin();
-
-        std::stable_sort(ueVector.begin(), ueVector.end(), GetCompareFn());
 
         // Ensure fairness: pass over UEs which already has enough resources to transmit
         while (schedInfoIt != ueVector.end())
