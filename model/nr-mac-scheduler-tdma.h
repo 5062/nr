@@ -11,53 +11,9 @@
 
 namespace ns3
 {
-
 /**
- * @ingroup scheduler
- * @brief The base for all the TDMA schedulers
- *
- * An example of TDMA-based scheduling is the following:
- * <pre>
- * (f)
- * ^
- * |=|===|===|===|===|=|
- * |C| U | U | U | U |C|
- * |T| E | E | E | E |T|
- * |R|   |   |   |   |R|
- * |L| 1 | 2 | 3 | 4 |L|
- * |----------------------------> (t)
- * </pre>
- *
- * The UEs are scheduled by prioritizing the assignment of symbols: the entire
- * available spectrum is assigned, for a number of symbols that depend on the
- * LC byte requirements.
- *
- * In order to construct a slot like the previous one, the class defines
- * a general algorithm, based on top of NrMacSchedulerNs3, to know
- * how many, and what, UEs to schedule. The NrMacSchedulerNs3::ScheduleDl
- * function needs three information that should be provided by the subclasses,
- * to answer the following three questions:
- *
- * - How distribute the symbols between beams?
- * - How many RBG should be assigned to the each active UE?
- * - How to place the blocks in the 2D plan (in other words, how to create the DCIs)?
- *
- * The first two are answered by the methods AssignDLRBG() and AssignULRBG().
- * The choice of what UE should be scheduled, and their order, is demanded to the subclasses.
- * For more information, please refer to the methods documentation.
- *
- * Subclasses should also implement what actions should be done before any
- * assignment (NrMacSchedulerTdma::BeforeDlSched and
- * NrMacSchedulerTdma::BeforeUlSched) as well as what to do after
- * a symbol has been assigned (for the UE that got that symbols, and the UE
- * that did not).
- *
- * The last one is answered by CreateDlDci() or CreateUlDci(), which call CreateDci()
- * to perform the "hard" work.
- *
- * @see NrMacSchedulerTdmaRR
- * @see NrMacSchedulerTdmaPF
- * @see NrMacSchedulerTdmaMR
+ * @brief GetTypeId
+ * @return The TypeId of the class
  */
 class NrMacSchedulerTdma : public NrMacSchedulerNs3
 {
@@ -78,6 +34,13 @@ class NrMacSchedulerTdma : public NrMacSchedulerNs3
      * @brief NrMacSchedulerTdma deconstructor
      */
     ~NrMacSchedulerTdma() override;
+
+    /**
+     * Sets the flag that indicates whether to enable random scheduling.
+     * @param enableRandomness The flag that determines whether to use randomness when scheduling
+     * UEs
+     */
+    void SetRandomness(bool enableRandomness);
 
   protected:
     BeamSymbolMap AssignDLRBG(uint32_t symAvail, const ActiveUeMap& activeDl) const override;
@@ -283,6 +246,9 @@ class NrMacSchedulerTdma : public NrMacSchedulerNs3
         uint8_t rank,
         Ptr<const ComplexMatrixArray> precMats,
         uint8_t numSym) const;
+
+    bool m_enableRandomness =
+        false; //!< Flag that indicates whether to use the randomness for scheduling
 };
 
 } // namespace ns3

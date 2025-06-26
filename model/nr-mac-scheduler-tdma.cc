@@ -10,6 +10,8 @@
 
 #include "nr-mac-scheduler-tdma.h"
 
+#include "../../core/model/boolean.h"
+
 #include "ns3/log.h"
 
 #include <algorithm>
@@ -26,7 +28,14 @@ NS_OBJECT_ENSURE_REGISTERED(NrMacSchedulerTdma);
 TypeId
 NrMacSchedulerTdma::GetTypeId()
 {
-    static TypeId tid = TypeId("ns3::NrMacSchedulerTdma").SetParent<NrMacSchedulerNs3>();
+    static TypeId tid =
+        TypeId("ns3::NrMacSchedulerTdma")
+            .SetParent<NrMacSchedulerNs3>()
+            .AddAttribute("EnableRandomness",
+                          "Flag that indicates whether to enable the random scheduler behaviour.",
+                          BooleanValue(false),
+                          MakeBooleanAccessor(&NrMacSchedulerTdma::SetRandomness),
+                          MakeBooleanChecker());
     return tid;
 }
 
@@ -36,6 +45,12 @@ NrMacSchedulerTdma::NrMacSchedulerTdma()
 
 NrMacSchedulerTdma::~NrMacSchedulerTdma()
 {
+}
+
+void
+NrMacSchedulerTdma::SetRandomness(bool enableRandomness)
+{
+    m_enableRandomness = enableRandomness;
 }
 
 std::vector<NrMacSchedulerNs3::UePtrAndBufferReq>
@@ -151,9 +166,16 @@ NrMacSchedulerTdma::AssignRBGTDMA(uint32_t symAvail,
         }
         GetFirst GetUe;
 
-        std::random_device rd;
-        std::mt19937 generator(rd());
-        std::shuffle(ueVector.begin(), ueVector.end(), generator);
+        if (m_enableRandomness)
+        {
+            std::random_device rd;
+            std::mt19937 generator(rd());
+            std::shuffle(ueVector.begin(), ueVector.end(), generator);
+        }
+        else
+        {
+            std::stable_sort(ueVector.begin(), ueVector.end(), GetCompareFn());
+        }
         auto schedInfoIt = ueVector.begin();
 
         // Ensure fairness: pass over UEs which already has enough resources to transmit
