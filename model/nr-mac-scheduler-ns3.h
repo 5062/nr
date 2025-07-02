@@ -24,6 +24,8 @@ namespace ns3
 
 class NrSchedGeneralTestCase;
 class NrSchedOfdmaSymbolPerBeamTestCase;
+class NrTestMacSchedulerHarqRrReshape;
+class NrTestMacSchedulerHarqRrScheduleDlHarq;
 class NrMacSchedulerHarqRr;
 class NrMacSchedulerSrsDefault;
 class NrMacSchedulerLcAlgorithm;
@@ -238,6 +240,9 @@ class NrMacSchedulerNs3 : public NrMacScheduler
 {
     friend class NrTestSchedulerAiCase;
     friend class NrSchedOfdmaSymbolPerBeamTestCase;
+    friend class NrSchedGeneralTestCase;
+    friend class NrTestMacSchedulerHarqRrReshape;
+    friend class NrTestMacSchedulerHarqRrScheduleDlHarq;
 
   public:
     /**
@@ -917,6 +922,22 @@ class NrMacSchedulerNs3 : public NrMacScheduler
      */
     std::vector<bool> GetUlBitmask() const;
 
+    // Generic function serves as trampoline to Tdma and Ofdma, plus gives access to ueInfo map
+    std::vector<DciInfoElementTdma> ReshapeAllocation(const std::vector<DciInfoElementTdma>& dcis,
+                                                      uint8_t& startingSymbol,
+                                                      uint8_t& numSymbols,
+                                                      std::vector<bool>& bitmask,
+                                                      const bool isDl);
+
+    // Implementation from Tdma and Ofdma schedulers
+    virtual std::vector<DciInfoElementTdma> DoReshapeAllocation(
+        const std::vector<DciInfoElementTdma>& dcis,
+        uint8_t& startingSymbol,
+        uint8_t& numSymbols,
+        std::vector<bool>& bitmask,
+        const bool isDl,
+        const std::unordered_map<uint16_t, std::shared_ptr<NrMacSchedulerUeInfo>>& ueMap) = 0;
+
   private:
     void CallNrFhControlForMapUpdate(
         const std::deque<VarTtiAllocInfo>& allocation,
@@ -963,7 +984,7 @@ class NrMacSchedulerNs3 : public NrMacScheduler
     std::vector<bool> m_dlNotchedRbgsMask; //!< The mask of notched (blank) RBGs for the DL
     std::vector<bool> m_ulNotchedRbgsMask; //!< The mask of notched (blank) RBGs for the UL
 
-    std::unique_ptr<NrMacSchedulerHarqRr> m_schedHarq; //!< Pointer to the real HARQ scheduler
+    Ptr<NrMacSchedulerHarqRr> m_schedHarq; //!< Pointer to the real HARQ scheduler
 
     Ptr<NrMacSchedulerSrsDefault> m_schedulerSrs; //!< Pointer to the SRS algorithm
     Ptr<NrMacSchedulerLcAlgorithm>
@@ -971,8 +992,6 @@ class NrMacSchedulerNs3 : public NrMacScheduler
     TypeId m_schedLcType; //!< Type of the LC scheduling algorithm
 
     uint32_t m_srsSlotCounter{0}; //!< Counter for UL slots
-
-    friend NrSchedGeneralTestCase;
 
     bool m_enableHarqReTx{true}; //!< Flag to enable or disable HARQ ReTx (attribute)
 

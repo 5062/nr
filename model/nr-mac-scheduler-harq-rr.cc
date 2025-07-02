@@ -11,6 +11,7 @@
 
 #include "nr-fh-control.h"
 
+#include "ns3/boolean.h"
 #include "ns3/log.h"
 
 #include <algorithm>
@@ -19,6 +20,21 @@ namespace ns3
 {
 
 NS_LOG_COMPONENT_DEFINE("NrMacSchedulerHarqRr");
+NS_OBJECT_ENSURE_REGISTERED(NrMacSchedulerHarqRr);
+
+TypeId
+NrMacSchedulerHarqRr::GetTypeId()
+{
+    static TypeId tid =
+        TypeId("ns3::NrMacSchedulerHarqRr")
+            .SetParent<Object>()
+            .AddAttribute("ConsolidateHarqRetx",
+                          "Consolidate HARQ DCI through reshaping to improve resource utilization",
+                          BooleanValue(false),
+                          MakeBooleanAccessor(&NrMacSchedulerHarqRr::m_consolidateHarqRetx),
+                          MakeBooleanChecker());
+    return tid;
+}
 
 NrMacSchedulerHarqRr::NrMacSchedulerHarqRr()
 {
@@ -55,6 +71,59 @@ NrMacSchedulerHarqRr::InstallDoesFhAllocationFitFn(
     m_getDoesAllocationFit = fn;
 }
 
+void
+NrMacSchedulerHarqRr::InstallReshapeAllocation(
+    const std::function<
+        const std::vector<DciInfoElementTdma>(const std::vector<DciInfoElementTdma>& dcis,
+                                              uint8_t& startingSymbol,
+                                              uint8_t& numSymbols,
+                                              std::vector<bool>& bitmask,
+                                              const bool isDl)>& fn)
+{
+    m_getReshapeAllocation = fn;
+}
+
+std::vector<BeamId>
+NrMacSchedulerHarqRr::GetBeamOrderRR(NrMacSchedulerNs3::ActiveHarqMap activeHarqMap) const
+{
+    std::vector<BeamId> ret(activeHarqMap.size());
+
+    for (const auto& el : activeHarqMap)
+    {
+        // Add new beams to the round-robin queue
+        if (m_rrBeamsSet.find(el.first) == m_rrBeamsSet.end())
+        {
+            m_rrBeams.push_back(el.first);
+            m_rrBeamsSet.insert(el.first);
+        }
+    }
+
+    // Find first active beam in the round-robin queue
+    for (size_t i = 0; i < m_rrBeams.size(); ++i)
+    {
+        // If front beam in round-robin queue is active,
+        // put it at the beginning of the order
+        if (activeHarqMap.find(m_rrBeams.front()) != activeHarqMap.end())
+        {
+            ret[i] = m_rrBeams.front();
+        }
+        // Move round-robin front queue item to the end
+        m_rrBeams.push_back(m_rrBeams.front());
+        m_rrBeams.pop_front();
+    }
+    return ret;
+}
+
+std::ostream&
+operator<<(std::ostream& os, const std::vector<bool>& h)
+{
+    for (auto hb : h)
+    {
+        os << (int)hb;
+    }
+    return os;
+}
+
 /**
  * @brief Schedule DL HARQ in RR fashion
  * @param startingPoint starting point of the first retransmission.
@@ -81,14 +150,17 @@ NrMacSchedulerHarqRr::ScheduleDlHarq(
 {
     NS_LOG_FUNCTION(this);
     NS_ASSERT(startingPoint->m_rbg == 0);
-    uint8_t usedSym = 0;
-    uint8_t symPerBeam = symAvail / activeDlHarq.size();
+    const auto preexistingDciNum = slotAlloc->m_varTtiAllocInfo.size();
+    auto currStartingSymbol = startingPoint->m_sym;
 
-    NS_LOG_INFO("We have " << activeDlHarq.size() << " beams with data to RETX, each beam has "
-                           << static_cast<uint32_t>(symPerBeam) << " symb");
-
-    for (const auto& beam : activeDlHarq)
+    const bool isDl = true;
+    auto dlBitmask = m_getDlBitmask();
+    NS_LOG_INFO("We have " << activeDlHarq.size() << " beams with data to RETX");
+    for (const auto beamId : GetBeamOrderRR(activeDlHarq))
     {
+        const auto& beam = *activeDlHarq.find(beamId);
+        const auto preexistingDciNumToBeam = slotAlloc->m_varTtiAllocInfo.size();
+        auto beamStartingSymbol = currStartingSymbol;
         std::vector<uint16_t> allocatedUe;
         NS_LOG_INFO(" Try to assign HARQ resource for Beam sector: "
                     << static_cast<uint32_t>(beam.first.GetSector())
@@ -110,14 +182,14 @@ NrMacSchedulerHarqRr::ScheduleDlHarq(
             uint32_t rbgAssigned =
                 std::count(dciInfoReTx->m_rbgBitmask.begin(), dciInfoReTx->m_rbgBitmask.end(), 1) *
                 dciInfoReTx->m_numSym;
-            uint32_t rbgAvail = (GetBandwidthInRbg() - startingPoint->m_rbg) * symPerBeam;
+            uint32_t rbgAvail = (GetBandwidthInRbg() - startingPoint->m_rbg) * symAvail;
 
             NS_LOG_INFO("Evaluating space to retransmit HARQ PID="
                         << static_cast<uint32_t>(dciInfoReTx->m_harqProcess) << " for UE="
                         << static_cast<uint32_t>(dciInfoReTx->m_rnti) << " SYM assigned previously="
                         << static_cast<uint32_t>(dciInfoReTx->m_numSym)
                         << " RBG assigned previously=" << static_cast<uint32_t>(rbgAssigned)
-                        << " SYM avail for this beam=" << static_cast<uint32_t>(symPerBeam)
+                        << " SYM avail=" << static_cast<uint32_t>(symAvail)
                         << " RBG avail for this beam=" << rbgAvail);
 
             if (std::find(allocatedUe.begin(), allocatedUe.end(), dciInfoReTx->m_rnti) !=
@@ -159,13 +231,85 @@ NrMacSchedulerHarqRr::ScheduleDlHarq(
                 }
             }
 
+            // Pass copies, not to have to commit to any changes
+            uint8_t symAvailBackup = symAvail;
+            auto dlBitmaskBackup = dlBitmask;
+            auto currStartingSymbolBackup = currStartingSymbol;
+            std::vector<DciInfoElementTdma> reshapedDcis;
+            if (m_consolidateHarqRetx)
+            {
+                reshapedDcis = m_getReshapeAllocation({*harqProcess.m_dciElement},
+                                                      currStartingSymbolBackup,
+                                                      symAvailBackup,
+                                                      dlBitmaskBackup,
+                                                      isDl);
+            }
+            else
+            {
+                // If not reshaping, we just change at most the starting symbol.
+                // But first we check if there are collisions.
+                symAvailBackup -= harqProcess.m_dciElement->m_numSym;
+                bool collision = false;
+                for (std::size_t i = 0; i < dlBitmaskBackup.size(); i++)
+                {
+                    if (harqProcess.m_dciElement->m_rbgBitmask.at(i))
+                    {
+                        if (!dlBitmaskBackup.at(i))
+                        {
+                            collision = true;
+                            break;
+                        }
+                        dlBitmaskBackup.at(i) = false;
+                    }
+                }
+                if (!collision)
+                {
+                    reshapedDcis.emplace_back(currStartingSymbolBackup,
+                                              harqProcess.m_dciElement->m_numSym,
+                                              harqProcess.m_dciElement->m_rbgBitmask,
+                                              *harqProcess.m_dciElement);
+                }
+            }
+
+            // If allocation reshaping did not work, buffer DCI
+            if (reshapedDcis.empty())
+            {
+                NS_LOG_INFO("This HARQ allocation collides with a previously allocated HARQ, "
+                            "we have to buffer it");
+                BufferHARQFeedback(dlHarqFeedback,
+                                   dlHarqToRetransmit,
+                                   dciInfoReTx->m_rnti,
+                                   dciInfoReTx->m_harqProcess);
+                continue;
+            }
+
+            // This code currently only passes one DCI at a time for reshaping, while the
+            // function actually supports multiple. So here we only consume the first element.
+            harqProcess.m_dciElement = std::make_shared<DciInfoElementTdma>(reshapedDcis.front());
+            dciInfoReTx = harqProcess.m_dciElement;
+            auto numSymbols = dciInfoReTx->m_numSym;
+            if (symAvail < numSymbols)
+            {
+                NS_LOG_INFO("No symbols available for this HARQ allocation, we have to buffer it");
+                BufferHARQFeedback(dlHarqFeedback,
+                                   dlHarqToRetransmit,
+                                   dciInfoReTx->m_rnti,
+                                   dciInfoReTx->m_harqProcess);
+                continue;
+            }
+
+            // Commit changes made to number of symbols, RBG bitmask and starting symbol
+            // during reshaping
+            symAvail = symAvailBackup;
+            dlBitmask = dlBitmaskBackup;
+            currStartingSymbol = currStartingSymbolBackup;
             allocatedUe.push_back(dciInfoReTx->m_rnti);
 
             NS_ASSERT(dciInfoReTx->m_format == DciInfoElementTdma::DL);
             auto dci = std::make_shared<DciInfoElementTdma>(dciInfoReTx->m_rnti,
                                                             dciInfoReTx->m_format,
-                                                            startingPoint->m_sym,
-                                                            symPerBeam,
+                                                            dciInfoReTx->m_symStart,
+                                                            dciInfoReTx->m_numSym,
                                                             dciInfoReTx->m_mcs,
                                                             dciInfoReTx->m_rank,
                                                             dciInfoReTx->m_precMats,
@@ -182,32 +326,6 @@ NrMacSchedulerHarqRr::ScheduleDlHarq(
             harqProcess.m_dciElement = dci;
             dciInfoReTx = harqProcess.m_dciElement;
 
-            if (rbgAssigned % dciInfoReTx->m_numSym == 0)
-            {
-                rbgAssigned = rbgAssigned / dciInfoReTx->m_numSym;
-            }
-            else
-            {
-                rbgAssigned = rbgAssigned / dciInfoReTx->m_numSym;
-                ++rbgAssigned;
-            }
-
-            NS_ABORT_IF(static_cast<unsigned long>(rbgAssigned) > dciInfoReTx->m_rbgBitmask.size());
-
-            for (unsigned int i = 0; i < dciInfoReTx->m_rbgBitmask.size(); ++i)
-            {
-                if (startingPoint->m_rbg <= i && i < startingPoint->m_rbg + rbgAssigned)
-                {
-                    dciInfoReTx->m_rbgBitmask.at(i) = true;
-                }
-                else
-                {
-                    dciInfoReTx->m_rbgBitmask.at(i) = false;
-                }
-            }
-
-            startingPoint->m_rbg += rbgAssigned;
-
             VarTtiAllocInfo slotInfo(dciInfoReTx);
             NS_LOG_DEBUG(
                 "UE" << dciInfoReTx->m_rnti << " gets DL symbols "
@@ -215,30 +333,39 @@ NrMacSchedulerHarqRr::ScheduleDlHarq(
                      << static_cast<uint32_t>(dciInfoReTx->m_symStart + dciInfoReTx->m_numSym - 1)
                      << " tbs " << dciInfoReTx->m_tbSize << " harqId "
                      << static_cast<uint32_t>(dciInfoReTx->m_harqProcess) << " rv "
-                     << static_cast<uint32_t>(dciInfoReTx->m_rv)
-                     << " RBG start: " << static_cast<uint32_t>(startingPoint->m_rbg - rbgAssigned)
-                     << " RBG end: " << static_cast<uint32_t>(startingPoint->m_rbg) << " RETX");
+                     << static_cast<uint32_t>(dciInfoReTx->m_rv) << " RETX on RBGs"
+                     << dciInfoReTx->m_rbgBitmask);
             for (const auto& rlcPdu : harqProcess.m_rlcPduInfo)
             {
                 slotInfo.m_rlcPduInfo.push_back(rlcPdu);
             }
             slotAlloc->m_varTtiAllocInfo.push_back(slotInfo);
-
             ueMap.find(dciInfoReTx->m_rnti)->second->m_dlMRBRetx =
                 dciInfoReTx->m_numSym * rbgAssigned;
         }
-
-        if (!allocatedUe.empty())
+        // If there are still symbols left for the next beam, reset RBG mask
+        if (symAvail > 0)
         {
-            startingPoint->m_sym += symPerBeam;
-            startingPoint->m_rbg = 0;
-            usedSym += symPerBeam;
-            slotAlloc->m_numSymAlloc += symPerBeam;
-            symAvail -= symPerBeam;
+            dlBitmask = m_getDlBitmask();
+            // Advance symbol for OFDMA to prevent overlapping allocations with different beams
+            if (beamStartingSymbol == currStartingSymbol)
+            {
+                auto symbolsUsedForBeam = nr::CountUsedSymbolsFromVarAllocTtiRange(
+                    startingPoint->m_sym,
+                    slotAlloc->m_varTtiAllocInfo.begin() + preexistingDciNumToBeam,
+                    slotAlloc->m_varTtiAllocInfo.end());
+                currStartingSymbol += symbolsUsedForBeam;
+                symAvail -= symbolsUsedForBeam;
+            }
         }
     }
     NS_ASSERT(startingPoint->m_rbg == 0);
-    return usedSym;
+
+    auto usedSymbols = nr::CountUsedSymbolsFromVarAllocTtiRange(
+        startingPoint->m_sym,
+        slotAlloc->m_varTtiAllocInfo.begin() + preexistingDciNum,
+        slotAlloc->m_varTtiAllocInfo.end());
+    return usedSymbols;
 }
 
 /**
@@ -447,6 +574,18 @@ NrMacSchedulerHarqRr::GetDoesFhAllocationFit(uint16_t bwpId,
                                              uint8_t dlRank) const
 {
     return m_getDoesAllocationFit(bwpId, mcs, nRegs, dlRank);
+}
+
+void
+NrMacSchedulerHarqRr::InstallGetDlBitmask(const std::function<std::vector<bool>()>& fn)
+{
+    m_getDlBitmask = fn;
+}
+
+void
+NrMacSchedulerHarqRr::InstallGetUlBitmask(const std::function<std::vector<bool>()>& fn)
+{
+    m_getUlBitmask = fn;
 }
 
 } // namespace ns3
