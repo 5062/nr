@@ -453,6 +453,7 @@ ChooseCalibrationScenario(Parameters& params)
                 params.m_subbandCqiClamping = true;
                 // one of  McsCsiSource::(AVG_MCS|AVG_SPEC_EFF|AVG_SINR|WIDEBAND_MCS), defaults to
                 params.m_mcsCsiSource = NrMacSchedulerUeInfo::McsCsiSource::WIDEBAND_MCS;
+                params.enableWraparound = true;
             }
             else if (params.nrConfigurationScenario == "DenseAWraparoundBenchmark")
             {
@@ -514,6 +515,7 @@ ChooseCalibrationScenario(Parameters& params)
                 params.enableSubbandScheluder = true;
                 params.m_subbandCqiClamping = true;
                 params.m_mcsCsiSource = NrMacSchedulerUeInfo::McsCsiSource::WIDEBAND_MCS;
+                params.enableWraparound = true;
             }
             else if (params.nrConfigurationScenario == "DenseB")
             {
@@ -1411,9 +1413,7 @@ Nr3gppCalibration(Parameters& params)
     thrValues.reserve(stats.size());
     uint64_t cont = 0;
     uint64_t cont2 = 0;
-    for (std::map<FlowId, FlowMonitor::FlowStats>::const_iterator i = stats.begin();
-         i != stats.end();
-         ++i)
+    for (auto i = stats.begin(); i != stats.end(); ++i)
     {
         Ipv4FlowClassifier::FiveTuple t = classifier->FindFlow(i->first);
         std::stringstream protoStream;
