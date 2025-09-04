@@ -156,7 +156,7 @@ NrMacSchedulerTdma::AssignRBGTDMA(uint32_t symAvail,
         // Ensure fairness: pass over UEs which already has enough resources to transmit
         while (schedInfoIt != ueVector.end())
         {
-            uint32_t bufQueueSize = schedInfoIt->second;
+            uint32_t bufQueueSize = schedInfoIt->second + 3; // Add overhead
 
             if (GetTBSFn(GetUe(*schedInfoIt)) >= std::max(bufQueueSize, 10U))
             {
