@@ -1519,29 +1519,26 @@ NrGnbMac::DoAddLc(NrGnbCmacSapProvider::LcInfo lcinfo, NrMacSapUser* msu)
     // see FF LTE MAC Scheduler
     // Interface Specification v1.11,
     // 4.3.4 logicalChannelConfigListElement
-    if (lcinfo.lcId != 0)
-    {
-        struct NrMacCschedSapProvider::CschedLcConfigReqParameters params;
-        params.m_rnti = lcinfo.rnti;
-        params.m_reconfigureFlag = false;
+    struct NrMacCschedSapProvider::CschedLcConfigReqParameters params;
+    params.m_rnti = lcinfo.rnti;
+    params.m_reconfigureFlag = false;
 
-        struct nr::LogicalChannelConfigListElement_s lccle;
-        lccle.m_logicalChannelIdentity = lcinfo.lcId;
-        lccle.m_logicalChannelGroup = lcinfo.lcGroup;
-        lccle.m_direction = nr::LogicalChannelConfigListElement_s::DIR_BOTH;
-        lccle.m_qci = lcinfo.qci;
-        lccle.m_eRabMaximulBitrateUl = lcinfo.mbrUl;
-        lccle.m_eRabMaximulBitrateDl = lcinfo.mbrDl;
-        lccle.m_eRabGuaranteedBitrateUl = lcinfo.gbrUl;
-        lccle.m_eRabGuaranteedBitrateDl = lcinfo.gbrDl;
+    struct nr::LogicalChannelConfigListElement_s lccle;
+    lccle.m_logicalChannelIdentity = lcinfo.lcId;
+    lccle.m_logicalChannelGroup = lcinfo.lcGroup;
+    lccle.m_direction = nr::LogicalChannelConfigListElement_s::DIR_BOTH;
+    lccle.m_qci = lcinfo.qci;
+    lccle.m_eRabMaximulBitrateUl = lcinfo.mbrUl;
+    lccle.m_eRabMaximulBitrateDl = lcinfo.mbrDl;
+    lccle.m_eRabGuaranteedBitrateUl = lcinfo.gbrUl;
+    lccle.m_eRabGuaranteedBitrateDl = lcinfo.gbrDl;
 
-        lccle.m_qosBearerType = static_cast<nr::LogicalChannelConfigListElement_s::QosBearerType_e>(
-            lcinfo.resourceType);
+    lccle.m_qosBearerType =
+        static_cast<nr::LogicalChannelConfigListElement_s::QosBearerType_e>(lcinfo.resourceType);
 
-        params.m_logicalChannelConfigList.push_back(lccle);
+    params.m_logicalChannelConfigList.push_back(lccle);
 
-        m_macCschedSapProvider->CschedLcConfigReq(params);
-    }
+    m_macCschedSapProvider->CschedLcConfigReq(params);
 }
 
 void
