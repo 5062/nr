@@ -209,6 +209,34 @@ NrUePhy::GetTypeId()
                             "Report UE measurements RSRP (dBm) and RSRQ (dB).",
                             MakeTraceSourceAccessor(&NrUePhy::m_reportUeMeasurements),
                             "ns3::NrUePhy::RsrpRsrqTracedCallback")
+            .AddAttribute("Qout",
+                          "corresponds to 10% block error rate of a hypothetical PDCCH transmission"
+                          "taking into account the PCFICH errors with transmission parameters."
+                          "see 3GPP TS 36.213 4.2.1 and TS 36.133 7.6",
+                          DoubleValue(-5),
+                          MakeDoubleAccessor(&NrUePhy::m_qOut),
+                          MakeDoubleChecker<double>())
+            .AddAttribute("Qin",
+                          "corresponds to 2% block error rate of a hypothetical PDCCH transmission"
+                          "taking into account the PCFICH errors with transmission parameters."
+                          "see 3GPP TS 36.213 4.2.1 and TS 36.133 7.6",
+                          DoubleValue(-3.9),
+                          MakeDoubleAccessor(&NrUePhy::m_qIn),
+                          MakeDoubleChecker<double>())
+            .AddAttribute(
+                "NumQoutEvalSf",
+                "This specifies the total number of consecutive subframes"
+                "which corresponds to the Qout evaluation period",
+                UintegerValue(200), // see 3GPP 3GPP TS 36.133 7.6.2.1
+                MakeUintegerAccessor(&NrUePhy::SetNumQoutEvalSf, &NrUePhy::GetNumQoutEvalSf),
+                MakeUintegerChecker<uint16_t>())
+            .AddAttribute(
+                "NumQinEvalSf",
+                "This specifies the total number of consecutive subframes"
+                "which corresponds to the Qin evaluation period",
+                UintegerValue(100), // see 3GPP 3GPP TS 36.133 7.6.2.1
+                MakeUintegerAccessor(&NrUePhy::SetNumQinEvalSf, &NrUePhy::GetNumQinEvalSf),
+                MakeUintegerChecker<uint16_t>())
             .AddAttribute("EnableRlfDetection",
                           "If true, RLF detection will be enabled.",
                           BooleanValue(true),
@@ -293,6 +321,40 @@ double
 NrUePhy::GetRsrp() const
 {
     return m_rsrp;
+}
+
+void
+NrUePhy::SetNumQoutEvalSf(uint16_t numSubframes)
+{
+    NS_LOG_FUNCTION(this << numSubframes);
+    NS_ABORT_MSG_IF(numSubframes % 10 != 0,
+                    "Number of subframes used for Qout "
+                    "evaluation must be multiple of 10");
+    m_numOfQoutEvalSf = numSubframes;
+}
+
+void
+NrUePhy::SetNumQinEvalSf(uint16_t numSubframes)
+{
+    NS_LOG_FUNCTION(this << numSubframes);
+    NS_ABORT_MSG_IF(numSubframes % 10 != 0,
+                    "Number of subframes used for Qin "
+                    "evaluation must be multiple of 10");
+    m_numOfQinEvalSf = numSubframes;
+}
+
+uint16_t
+NrUePhy::GetNumQoutEvalSf() const
+{
+    NS_LOG_FUNCTION(this);
+    return m_numOfQoutEvalSf;
+}
+
+uint16_t
+NrUePhy::GetNumQinEvalSf() const
+{
+    NS_LOG_FUNCTION(this);
+    return m_numOfQinEvalSf;
 }
 
 Ptr<NrUePowerControl>
@@ -1499,7 +1561,11 @@ NrUePhy::ReportUeMeasurements()
         if (m_isConnected && m_enableRlfDetection)
         {
             double avrgSinrForRlf = ComputeAvgSinr(m_ctrlSinrForRlf);
-            RlfDetection(10 * log10(avrgSinrForRlf));
+
+            auto amc = CreateObject<NrAmc>();
+            avrgSinrForRlf =
+                amc->GetSinrFromSpectralEfficiency(amc->GetSpectralEfficiencyForCqi(1));
+            RlfDetection(-10 * log10(avrgSinrForRlf));
         }
 
         NrUeCphySapUser::UeMeasurementsElement newEl;
@@ -1699,19 +1765,16 @@ NrUePhy::SetPhySapUser(NrUePhySapUser* ptr)
 }
 
 void
-NrUePhy::DoNotifyConnectionSuccessful()
+NrUePhy::NotifyConnectionSuccessful()
 {
     /**
      * Radio link failure detection should take place only on the
      * primary carrier to avoid errors due to multiple calls to the
      * same methods at the RRC layer
      */
-    if (GetBwpId() == 0)
-    {
-        m_isConnected = true;
-        // Initialize the parameters for radio link failure detection
-        InitializeRlfParams();
-    }
+    m_isConnected = true;
+    // Initialize the parameters for radio link failure detection
+    InitializeRlfParams();
 }
 
 void
