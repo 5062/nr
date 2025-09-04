@@ -508,11 +508,11 @@ set(test_sources
     test/system-scheduler-test.cc
     test/ul-scheduling-test.cc
     utils/traffic-generators/test/traffic-generator-test.cc
+    test/nr-test-ue-measurements.cc
     # cmake-format: off
     # todo:
     # test/nr-test-x2-handover.cc               \
     # test/nr-test-x2-handover-measures.cc       \
-    # test/nr-test-ue-measurements.cc             \ <= works but needs to be updated to reflect NR measurements
     # test/nr-test-cell-selection.cc               \
     # test/nr-test-radio-link-failure.cc            \
     # test/nr-test-lte-handover-delay.cc             | requires handover
