@@ -535,7 +535,7 @@ NrGnbRrcProtocolReal::DoSendSystemInformation(uint16_t cellId, NrRrcSap::SystemI
             Ptr<NrUeNetDevice> ueDev = node->GetDevice(j)->GetObject<NrUeNetDevice>();
             if (ueDev)
             {
-                Ptr<NrUeRrc> ueRrc = ueDev->GetRrc();
+                ueRrc = ueDev->GetRrc();
                 NS_LOG_LOGIC("considering UE IMSI " << ueDev->GetImsi() << " that has cellId "
                                                     << ueRrc->GetCellId());
                 if (ueRrc->GetCellId() == cellId)
