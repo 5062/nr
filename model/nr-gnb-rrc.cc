@@ -210,7 +210,7 @@ NrUeManager::ConfigureSrb0()
         // m_rnti and lcid will be used from passed lcinfo structure. See FF LTE MAC Scheduler
         // Iinterface Specification v1.11, 4.3.4 logicalChannelConfigListElement
         lcinfo.lcGroup = 0;
-        lcinfo.qci = 0;
+        lcinfo.qci = 5;
         lcinfo.resourceType = 0;
         lcinfo.mbrUl = 0;
         lcinfo.mbrDl = 0;
@@ -220,8 +220,13 @@ NrUeManager::ConfigureSrb0()
         // MacSapUserForRlc in the ComponentCarrierManager MacSapUser
         NrMacSapUser* nrMacSapUser =
             m_rrc->m_ccmRrcSapProvider->ConfigureSignalBearer(lcinfo, rlc->GetNrMacSapUser());
-        // Signal Channel are only on Primary Carrier
-        m_rrc->m_cmacSapProvider.at(m_componentCarrierId)->AddLc(lcinfo, nrMacSapUser);
+        // Install signal channel on all carriers.
+        // Just avoiding issues when carrier is strictly downlink or uplink,
+        // But messages still need to be routed properly to primary downlink and uplink carriers.
+        for (uint16_t i = 0; i < m_rrc->m_numberOfComponentCarriers; i++)
+        {
+            m_rrc->m_cmacSapProvider.at(i)->AddLc(lcinfo, nrMacSapUser);
+        }
         m_rrc->m_ccmRrcSapProvider->AddLc(lcinfo, nrMacSapUser);
     }
 }
