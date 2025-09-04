@@ -456,12 +456,6 @@ NrUeManager::SetupDataRadioBearer(NrEpsBearer bearer,
     rlc->SetNrMacSapProvider(m_rrc->m_macSapProvider);
     rlc->SetRnti(m_rnti);
     rlc->SetPacketDelayBudgetMs(bearer.GetPacketDelayBudgetMs());
-    if (rlcTypeId == NrRlcSm::GetTypeId())
-    {
-        // Starts the chain of calls:
-        // DoReportBufferStatus->DoNotifyTxOpp->DoReportBufferStatus...
-        Simulator::ScheduleNow(&NrRlcSm::Initialize, rlc);
-    }
 
     drbInfo->m_rlc = rlc;
 
@@ -560,6 +554,11 @@ NrUeManager::StartDataRadioBearers()
     {
         auto drbIt = m_drbMap.find(*drbIdIt);
         NS_ASSERT(drbIt != m_drbMap.end());
+        drbIt->second->m_rlc->Initialize();
+        if (drbIt->second->m_pdcp)
+        {
+            drbIt->second->m_pdcp->Initialize();
+        }
     }
     m_drbsToBeStarted.clear();
 }
