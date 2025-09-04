@@ -16,7 +16,7 @@
 #include "ns3/nstime.h"
 #include "ns3/simulator.h"
 
-NS_LOG_COMPONENT_DEFINE("nrRrcProtocolIdeal");
+NS_LOG_COMPONENT_DEFINE("NrRrcProtocolIdeal");
 
 namespace ns3
 {
