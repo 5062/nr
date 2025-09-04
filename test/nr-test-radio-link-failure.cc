@@ -14,6 +14,7 @@
 
 #include "ns3/core-module.h"
 #include "ns3/internet-module.h"
+#include "ns3/isotropic-antenna-model.h"
 #include "ns3/mobility-module.h"
 #include "ns3/network-module.h"
 #include "ns3/nr-module.h"
@@ -215,12 +216,27 @@ NrRadioLinkFailureTestCase::DoRun()
     Config::SetDefault("ns3::NrUePowerControl::AccumulationEnabled", BooleanValue(true));
 
     //----frequency related----
-    auto bandwidthAndBWPPair = nrHelper->CreateBandwidthParts({{1.93e9, 5e6, 1}}, "UMa");
+    // Override the default antenna model with IsotropicAntennaModel
+    nrHelper->SetUeAntennaTypeId(IsotropicAntennaModel::GetTypeId().GetName());
+    nrHelper->SetGnbAntennaTypeId(IsotropicAntennaModel::GetTypeId().GetName());
+
+    // Configure Friis propagation loss model before assign it to band
+    Ptr<NrChannelHelper> channelHelper = CreateObject<NrChannelHelper>();
+    channelHelper->ConfigurePropagationFactory(FriisPropagationLossModel::GetTypeId());
+
+    // Create and set the channel with the band
+    CcBwpCreator ccBwpCreator;
+    CcBwpCreator::SimpleOperationBandConf bandConf(1.93e9, 5e6, 1);
+    OperationBandInfo band = ccBwpCreator.CreateOperationBandContiguousCc(bandConf);
+    channelHelper->AssignChannelsToBands({band});
+
+    // Create bandwidth part from band
+    BandwidthPartInfoPtrVector allBwps;
+    allBwps = CcBwpCreator::GetAllBwps({band});
 
     //----others----
     nrHelper->SetSchedulerTypeId(TypeId::LookupByName("ns3::NrMacSchedulerTdmaPF"));
     Config::SetDefault("ns3::NrAmc::AmcModel", EnumValue(NrAmc::ShannonModel));
-    Config::SetDefault("ns3::NrAmc::Ber", DoubleValue(0.01));
     Config::SetDefault("ns3::PfFfMacScheduler::HarqEnabled", BooleanValue(true));
 
     // Radio link failure detection parameters
@@ -285,9 +301,9 @@ NrRadioLinkFailureTestCase::DoRun()
     NetDeviceContainer ueDevs;
 
     int64_t randomStream = 1;
-    gnbDevs = nrHelper->InstallGnbDevice(gnbNodes, bandwidthAndBWPPair.second);
+    gnbDevs = nrHelper->InstallGnbDevice(gnbNodes, allBwps);
     randomStream += nrHelper->AssignStreams(gnbDevs, randomStream);
-    ueDevs = nrHelper->InstallUeDevice(ueNodes, bandwidthAndBWPPair.second);
+    ueDevs = nrHelper->InstallUeDevice(ueNodes, allBwps);
     randomStream += nrHelper->AssignStreams(ueDevs, randomStream);
 
     // Install the IP stack on the UEs
@@ -331,13 +347,13 @@ NrRadioLinkFailureTestCase::DoRun()
 
             PacketSinkHelper dlPacketSinkHelper("ns3::UdpSocketFactory",
                                                 InetSocketAddress(Ipv4Address::GetAny(), dlPort));
-            dlServerApps.Add(dlPacketSinkHelper.Install(ue));
+            dlServerApps.Add(dlPacketSinkHelper.Install(ueNodes.Get(u)));
 
             NS_LOG_LOGIC("installing UDP UL app for UE " << u + 1);
             UdpClientHelper ulClientHelper(remoteHostAddr, ulPort);
             ulClientHelper.SetAttribute("Interval", TimeValue(udpInterval));
             ulClientHelper.SetAttribute("MaxPackets", UintegerValue(1000000));
-            ulClientApps.Add(ulClientHelper.Install(ue));
+            ulClientApps.Add(ulClientHelper.Install(ueNodes.Get(u)));
 
             PacketSinkHelper ulPacketSinkHelper("ns3::UdpSocketFactory",
                                                 InetSocketAddress(Ipv4Address::GetAny(), ulPort));
@@ -552,7 +568,7 @@ NrRadioLinkFailureTestCase::CheckUeExistAtGnb(uint16_t rnti, Ptr<NetDevice> gnbD
     Ptr<NrGnbNetDevice> nrGnbDevice = DynamicCast<NrGnbNetDevice>(gnbDevice);
     NS_ABORT_MSG_IF(!nrGnbDevice, "LTE gNB device not found");
     Ptr<NrGnbRrc> gnbRrc = nrGnbDevice->GetRrc();
-    bool ueManagerFound = gnbRrc->HasNrUeManager(rnti);
+    bool ueManagerFound = gnbRrc->HasUeManager(rnti);
     return ueManagerFound;
 }
 
