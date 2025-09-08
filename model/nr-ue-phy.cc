@@ -1698,7 +1698,7 @@ NrUePhy::DoGetDlEarfcn()
     NS_LOG_FUNCTION(this);
     NS_LOG_WARN("DoGetDlEarfcn function is called. This function should be removed in future once "
                 "NR has its own RRC.");
-    return 0;
+    return 1;
 }
 
 void

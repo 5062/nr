@@ -487,8 +487,8 @@ NrHelper::InstallSingleUeDevice(
                         "A bandwidth of " << bwInKhz / 100.0 << " kHz cannot be represented");
         cc->SetUlBandwidth(static_cast<uint16_t>(bwInKhz / 100));
         cc->SetDlBandwidth(static_cast<uint16_t>(bwInKhz / 100));
-        cc->SetDlEarfcn(0); // Used for nothing..
-        cc->SetUlEarfcn(0); // Used for nothing..
+        cc->SetDlEarfcn(1); // Used for nothing..
+        cc->SetUlEarfcn(1); // Used for nothing..
 
         auto mac = CreateUeMac();
         cc->SetMac(mac);
@@ -764,8 +764,8 @@ NrHelper::InstallSingleGnbDevice(
 
         cc->SetUlBandwidth(static_cast<uint16_t>(bwInKhz / 100));
         cc->SetDlBandwidth(static_cast<uint16_t>(bwInKhz / 100));
-        cc->SetDlEarfcn(0);              // Argh... handover not working
-        cc->SetUlEarfcn(0);              // Argh... handover not working
+        cc->SetDlEarfcn(1);              // Argh... handover not working
+        cc->SetUlEarfcn(1);              // Argh... handover not working
         cc->SetCellId(cellId);           // All CCs have the same cellId
         cc->SetCsgId(m_cellIdCounter++); // CSG IDs starts matching cellId, then gets incremented
 
