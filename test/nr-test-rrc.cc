@@ -798,292 +798,306 @@ NrRrcTestSuite::NrRrcTestSuite()
     //  LogComponentEnable ("NrUeRrc", LOG_INFO);
 
     NS_LOG_FUNCTION(this);
-    for (auto isFdd : {false, true})
+    // We do not test FDD with real RRC just yet.
+    // Problem routing control messages across different stacks.
+    //
+    // UE0 receives MIB and SIB.
+    // RRC configures downlink and uplink.
+    // UE1 sends rach preamble.
+    // gNB1 receives rach preamble. Prepares a UL-DCI with the RAR grant. Sends?
+    // gNB0 supposedly sends UL-DCI from gNB1.
+    // UE0 receives grant, but must forward to UE1.
+    // ...
+    // e.g. gNB0 gNB1
+    //       v    ^
+    //       UE0  UE1
+    for (auto [useIdealRrc, isFdd] :
+         std::vector<std::pair<bool, bool>>{{true, false}, {true, true}, {false, false}})
     {
         // <----- all times in ms ----------------->
-        for (auto useIdealRrc : {/*false,*/ true}) // todo: fix RRC real
-        {
-            // isFdd nUes tConnBase delayDiscStart useIdealRrc nBearers tConnIncrPerUe errorExpected
-            // admitRrcConnectionRequest
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 1,
-                                                                 0,
-                                                                 0,
-                                                                 0,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 true),
-                        TestCase::Duration::EXTENSIVE);
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 1,
-                                                                 0,
-                                                                 100,
-                                                                 0,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 true),
-                        TestCase::Duration::EXTENSIVE);
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 1,
-                                                                 1,
-                                                                 0,
-                                                                 0,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 true),
-                        TestCase::Duration::EXTENSIVE);
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 1,
-                                                                 1,
-                                                                 100,
-                                                                 0,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 true),
-                        TestCase::Duration::EXTENSIVE);
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 1,
-                                                                 2,
-                                                                 0,
-                                                                 0,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 true),
-                        TestCase::Duration::EXTENSIVE);
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 1,
-                                                                 2,
-                                                                 100,
-                                                                 0,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 true),
-                        TestCase::Duration::EXTENSIVE);
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 2,
-                                                                 0,
-                                                                 20,
-                                                                 0,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 true),
-                        TestCase::Duration::EXTENSIVE);
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 2,
-                                                                 0,
-                                                                 20,
-                                                                 10,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 true),
-                        TestCase::Duration::EXTENSIVE);
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 2,
-                                                                 0,
-                                                                 20,
-                                                                 100,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 true),
-                        TestCase::Duration::EXTENSIVE);
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 2,
-                                                                 1,
-                                                                 20,
-                                                                 0,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 true),
-                        TestCase::Duration::EXTENSIVE);
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 2,
-                                                                 1,
-                                                                 20,
-                                                                 10,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 true),
-                        TestCase::Duration::EXTENSIVE);
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 2,
-                                                                 1,
-                                                                 20,
-                                                                 100,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 true),
-                        TestCase::Duration::EXTENSIVE);
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 2,
-                                                                 2,
-                                                                 20,
-                                                                 0,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 true),
-                        TestCase::Duration::EXTENSIVE);
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 2,
-                                                                 2,
-                                                                 20,
-                                                                 10,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 true),
-                        TestCase::Duration::QUICK);
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 2,
-                                                                 2,
-                                                                 20,
-                                                                 100,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 true),
-                        TestCase::Duration::EXTENSIVE);
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 3,
-                                                                 0,
-                                                                 20,
-                                                                 0,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 true),
-                        TestCase::Duration::EXTENSIVE);
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 4,
-                                                                 0,
-                                                                 20,
-                                                                 0,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 true),
-                        TestCase::Duration::EXTENSIVE);
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 4,
-                                                                 0,
-                                                                 20,
-                                                                 300,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 true),
-                        TestCase::Duration::EXTENSIVE);
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 20,
-                                                                 0,
-                                                                 10,
-                                                                 1,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 true),
-                        TestCase::Duration::EXTENSIVE);
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 50,
-                                                                 0,
-                                                                 0,
-                                                                 0,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 true),
-                        TestCase::Duration::EXTENSIVE);
-
-            // Test cases to check admitRrcConnectionRequest=false
-            //                                                     nUes      tConnBase
-            //                                                     delayDiscStart useIdealRrc
-            //                                                        nBearers       tConnIncrPerUe
-            //                                                        errorExpected
-            //                                                        admitRrcConnectionRequest
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 1,
-                                                                 0,
-                                                                 0,
-                                                                 0,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 false),
-                        TestCase::Duration::EXTENSIVE);
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 1,
-                                                                 2,
-                                                                 100,
-                                                                 0,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 false),
-                        TestCase::Duration::EXTENSIVE);
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 2,
-                                                                 0,
-                                                                 20,
-                                                                 0,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 false),
-                        TestCase::Duration::EXTENSIVE);
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 2,
-                                                                 1,
-                                                                 20,
-                                                                 0,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 false),
-                        TestCase::Duration::QUICK);
-            AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
-                                                                 3,
-                                                                 0,
-                                                                 20,
-                                                                 0,
-                                                                 1,
-                                                                 false,
-                                                                 useIdealRrc,
-                                                                 false),
-                        TestCase::Duration::EXTENSIVE);
-        }
-
-        // Test cases with transmission error
-        AddTestCase(
-            new NrRrcConnectionEstablishmentErrorTestCase(isFdd,
-                                                          Seconds(0.020214),
-                                                          "failure at RRC Connection Request"),
-            TestCase::Duration::QUICK);
-        AddTestCase(
-            new NrRrcConnectionEstablishmentErrorTestCase(isFdd,
-                                                          Seconds(0.025),
-                                                          "failure at RRC Connection Setup"),
-            TestCase::Duration::QUICK);
-        /*
-         * With RLF implementation we now do support the Idle mode,
-         * thus it solve Bug 1762 Comment #25.
-         */
-        AddTestCase(new NrRrcConnectionEstablishmentErrorTestCase(
-                        isFdd,
-                        Seconds(0.030),
-                        "failure at RRC Connection Setup Complete"),
+        // isFdd nUes tConnBase delayDiscStart useIdealRrc nBearers tConnIncrPerUe errorExpected
+        // admitRrcConnectionRequest
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             1,
+                                                             0,
+                                                             0,
+                                                             0,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             true),
+                    TestCase::Duration::EXTENSIVE);
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             1,
+                                                             0,
+                                                             100,
+                                                             0,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             true),
+                    TestCase::Duration::EXTENSIVE);
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             1,
+                                                             1,
+                                                             0,
+                                                             0,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             true),
+                    TestCase::Duration::EXTENSIVE);
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             1,
+                                                             1,
+                                                             100,
+                                                             0,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             true),
+                    TestCase::Duration::EXTENSIVE);
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             1,
+                                                             2,
+                                                             0,
+                                                             0,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             true),
+                    TestCase::Duration::EXTENSIVE);
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             1,
+                                                             2,
+                                                             100,
+                                                             0,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             true),
+                    TestCase::Duration::EXTENSIVE);
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             2,
+                                                             0,
+                                                             20,
+                                                             0,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             true),
+                    TestCase::Duration::EXTENSIVE);
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             2,
+                                                             0,
+                                                             20,
+                                                             10,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             true),
+                    TestCase::Duration::EXTENSIVE);
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             2,
+                                                             0,
+                                                             20,
+                                                             100,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             true),
+                    TestCase::Duration::EXTENSIVE);
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             2,
+                                                             1,
+                                                             20,
+                                                             0,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             true),
+                    TestCase::Duration::EXTENSIVE);
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             2,
+                                                             1,
+                                                             20,
+                                                             10,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             true),
+                    TestCase::Duration::EXTENSIVE);
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             2,
+                                                             1,
+                                                             20,
+                                                             100,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             true),
+                    TestCase::Duration::EXTENSIVE);
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             2,
+                                                             2,
+                                                             20,
+                                                             0,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             true),
+                    TestCase::Duration::EXTENSIVE);
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             2,
+                                                             2,
+                                                             20,
+                                                             10,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             true),
                     TestCase::Duration::QUICK);
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             2,
+                                                             2,
+                                                             20,
+                                                             100,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             true),
+                    TestCase::Duration::EXTENSIVE);
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             3,
+                                                             0,
+                                                             20,
+                                                             0,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             true),
+                    TestCase::Duration::EXTENSIVE);
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             4,
+                                                             0,
+                                                             20,
+                                                             0,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             true),
+                    TestCase::Duration::EXTENSIVE);
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             4,
+                                                             0,
+                                                             20,
+                                                             300,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             true),
+                    TestCase::Duration::EXTENSIVE);
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             20,
+                                                             0,
+                                                             10,
+                                                             1,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             true),
+                    TestCase::Duration::EXTENSIVE);
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             50,
+                                                             0,
+                                                             0,
+                                                             0,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             true),
+                    TestCase::Duration::EXTENSIVE);
+
+        // Test cases to check admitRrcConnectionRequest=false
+        //                                                     nUes      tConnBase
+        //                                                     delayDiscStart useIdealRrc
+        //                                                        nBearers       tConnIncrPerUe
+        //                                                        errorExpected
+        //                                                        admitRrcConnectionRequest
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             1,
+                                                             0,
+                                                             0,
+                                                             0,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             false),
+                    TestCase::Duration::EXTENSIVE);
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             1,
+                                                             2,
+                                                             100,
+                                                             0,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             false),
+                    TestCase::Duration::EXTENSIVE);
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             2,
+                                                             0,
+                                                             20,
+                                                             0,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             false),
+                    TestCase::Duration::EXTENSIVE);
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             2,
+                                                             1,
+                                                             20,
+                                                             0,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             false),
+                    TestCase::Duration::QUICK);
+        AddTestCase(new NrRrcConnectionEstablishmentTestCase(isFdd,
+                                                             3,
+                                                             0,
+                                                             20,
+                                                             0,
+                                                             1,
+                                                             false,
+                                                             useIdealRrc,
+                                                             false),
+                    TestCase::Duration::EXTENSIVE);
+
+        if (!useIdealRrc)
+        {
+            // Test cases with transmission error
+            AddTestCase(
+                new NrRrcConnectionEstablishmentErrorTestCase(isFdd,
+                                                              Seconds(0.020214),
+                                                              "failure at RRC Connection Request"),
+                TestCase::Duration::QUICK);
+            AddTestCase(
+                new NrRrcConnectionEstablishmentErrorTestCase(isFdd,
+                                                              Seconds(0.025),
+                                                              "failure at RRC Connection Setup"),
+                TestCase::Duration::QUICK);
+            /*
+             * With RLF implementation we now do support the Idle mode,
+             * thus it solve Bug 1762 Comment #25.
+             */
+            AddTestCase(new NrRrcConnectionEstablishmentErrorTestCase(
+                            isFdd,
+                            Seconds(0.030),
+                            "failure at RRC Connection Setup Complete"),
+                        TestCase::Duration::QUICK);
+        }
     }
 }
 
