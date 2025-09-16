@@ -1567,7 +1567,7 @@ NrGnbMac::UeUpdateConfigurationReq(NrGnbCmacSapProvider::UeConfig params)
 {
     NS_LOG_FUNCTION(this);
     // propagates to scheduler
-    NrMacCschedSapProvider::CschedUeConfigReqParameters req;
+    NrMacCschedSapProvider::CschedUeConfigReqParameters req{};
     req.m_rnti = params.m_rnti;
     req.m_transmissionMode = params.m_transmissionMode;
     req.m_beamId = m_phySapProvider->GetBeamId(params.m_rnti);
