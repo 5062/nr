@@ -637,8 +637,16 @@ NrMacSchedulerNs3::DoCschedUeReleaseReq(
     m_schedulerSrs->RemoveUe(itUe->second->m_srsOffset);
     m_ueMap.erase(itUe);
 
-    // When it will be the case of reducing the periodicity? Question for the
-    // future...
+    // We clean m_ulAllocationMap in two steps, first we remove vector entries from map items
+    // Later we remove map items with empty vectors
+    for (auto& slotAlloc : m_ulAllocationMap)
+    {
+        std::erase_if(slotAlloc.second.m_ulAllocations,
+                      [rnti = params.m_rnti](auto& allocElem) { return allocElem.m_rnti == rnti; });
+    }
+    std::erase_if(m_ulAllocationMap, [](auto& slotAlloc) {
+        return slotAlloc.second.m_ulAllocations.empty();
+    });
 
     NS_LOG_INFO("Release RNTI " << params.m_rnti);
 }
