@@ -1478,6 +1478,7 @@ NrGnbMac::DoRemoveUe(uint16_t rnti)
     m_macCschedSapProvider->CschedUeReleaseReq(params);
     m_miDlHarqProcessesPackets.erase(rnti);
     m_rlcAttached.erase(rnti);
+    erase_if(m_ulCeReceived, [rnti](auto& macCeElement) { return macCeElement.m_rnti == rnti; });
 
     // remove unprocessed preamble received for RACH during handover
     auto jt = m_allocatedNcRaPreambleMap.begin();
