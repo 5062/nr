@@ -1473,7 +1473,7 @@ void
 NrGnbMac::DoRemoveUe(uint16_t rnti)
 {
     NS_LOG_FUNCTION(this << " rnti=" << rnti);
-    NrMacCschedSapProvider::CschedUeReleaseReqParameters params;
+    NrMacCschedSapProvider::CschedUeReleaseReqParameters params{};
     params.m_rnti = rnti;
     m_macCschedSapProvider->CschedUeReleaseReq(params);
     m_miDlHarqProcessesPackets.erase(rnti);
