@@ -1146,13 +1146,18 @@ Time
 NrUePhy::UlData(const std::shared_ptr<DciInfoElementTdma>& dci)
 {
     NS_LOG_FUNCTION(this);
+    Time varTtiDuration = GetSymbolPeriod() * dci->m_numSym;
+
+    if (GetRbNum() != dci->m_rbgBitmask.size())
+    {
+        return varTtiDuration;
+    }
     if (m_enableUplinkPowerControl)
     {
         m_txPower = m_powerControl->GetPuschTxPower(
             (FromRBGBitmaskToRBAssignment(dci->m_rbgBitmask)).size());
     }
     SetSubChannelsForTransmission(FromRBGBitmaskToRBAssignment(dci->m_rbgBitmask), dci->m_numSym);
-    Time varTtiDuration = GetSymbolPeriod() * dci->m_numSym;
     std::list<Ptr<NrControlMessage>> ctrlMsg;
     Ptr<PacketBurst> pktBurst = GetPacketBurst(m_currentSlot, dci->m_symStart, dci->m_rnti);
     if (pktBurst && pktBurst->GetNPackets() > 0)
