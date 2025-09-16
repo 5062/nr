@@ -631,6 +631,11 @@ NrGnbMac::DoSlotDlIndication(const SfnSf& sfnSf, LteNrTddSlotType type)
         NrMacSchedSapProvider::SchedDlCqiInfoReqParameters dlCqiInfoReq;
         dlCqiInfoReq.m_sfnsf = sfnSf;
 
+        // todo: find better way to clear pending CQI removed after used is removed from cell
+        erase_if(m_dlCqiReceived, [this](auto& dlCqiInfo) {
+            return m_rlcAttached.find(dlCqiInfo.m_rnti) == m_rlcAttached.end();
+        });
+
         dlCqiInfoReq.m_cqiList.insert(dlCqiInfoReq.m_cqiList.begin(),
                                       m_dlCqiReceived.begin(),
                                       m_dlCqiReceived.end());
