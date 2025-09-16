@@ -1615,7 +1615,7 @@ NrUePhy::ReportDlCtrlSinr(const SpectrumValue& sinr)
     if (m_isConnected && m_enableRlfDetection)
     {
         double avrgSinrForRlf = ComputeAvgSinr(m_ctrlSinrForRlf);
-        RlfDetection(-10 * log10(avrgSinrForRlf));
+        RlfDetection(10 * log10(avrgSinrForRlf));
     }
 }
 
