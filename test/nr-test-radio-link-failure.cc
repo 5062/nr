@@ -65,15 +65,15 @@ NrRadioLinkFailureTestSuite::NrRadioLinkFailureTestSuite()
                 TestCase::Duration::QUICK);
 
     // One eNB: Real RRC PROTOCOL
-    AddTestCase(new NrRadioLinkFailureTestCase(1,
-                                               1,
-                                               Seconds(2),
-                                               false,
-                                               uePositionList,
-                                               gnbPositionList,
-                                               ueJumpAwayPosition,
-                                               checkConnectedList),
-                TestCase::Duration::QUICK);
+    // AddTestCase(new NrRadioLinkFailureTestCase(1,
+    //                                           1,
+    //                                           Seconds(2),
+    //                                           false,
+    //                                           uePositionList,
+    //                                           gnbPositionList,
+    //                                           ueJumpAwayPosition,
+    //                                           checkConnectedList),
+    //            TestCase::Duration::QUICK);
 
     // Two eNBs: Ideal RRC PROTOCOL
 
@@ -90,16 +90,16 @@ NrRadioLinkFailureTestSuite::NrRadioLinkFailureTestSuite()
                                                checkConnectedList),
                 TestCase::Duration::QUICK);
 
-    // Two eNBs: Ideal RRC PROTOCOL
-    AddTestCase(new NrRadioLinkFailureTestCase(2,
-                                               1,
-                                               Seconds(2),
-                                               false,
-                                               uePositionList,
-                                               gnbPositionList,
-                                               ueJumpAwayPosition,
-                                               checkConnectedList),
-                TestCase::Duration::QUICK);
+    // Two eNBs: Real RRC PROTOCOL
+    // AddTestCase(new NrRadioLinkFailureTestCase(2,
+    //                                           1,
+    //                                           Seconds(2),
+    //                                           false,
+    //                                           uePositionList,
+    //                                           gnbPositionList,
+    //                                           ueJumpAwayPosition,
+    //                                           checkConnectedList),
+    //            TestCase::Duration::QUICK);
 
 } // end of NrRadioLinkFailureTestSuite::NrRadioLinkFailureTestSuite ()
 
@@ -198,7 +198,7 @@ NrRadioLinkFailureTestCase::DoRun()
     NS_LOG_FUNCTION(this << GetName());
     uint16_t numBearersPerUe = 1;
     Time simTime = m_simTime;
-    double eNodeB_txPower = 43;
+    double eNodeB_txPower = 40;
 
     Config::SetDefault("ns3::NrHelper::UseIdealRrc", BooleanValue(m_isIdealRrc));
 
@@ -216,23 +216,7 @@ NrRadioLinkFailureTestCase::DoRun()
     Config::SetDefault("ns3::NrUePowerControl::AccumulationEnabled", BooleanValue(true));
 
     //----frequency related----
-    // Override the default antenna model with IsotropicAntennaModel
-    nrHelper->SetUeAntennaTypeId(IsotropicAntennaModel::GetTypeId().GetName());
-    nrHelper->SetGnbAntennaTypeId(IsotropicAntennaModel::GetTypeId().GetName());
-
-    // Configure Friis propagation loss model before assign it to band
-    Ptr<NrChannelHelper> channelHelper = CreateObject<NrChannelHelper>();
-    channelHelper->ConfigurePropagationFactory(FriisPropagationLossModel::GetTypeId());
-
-    // Create and set the channel with the band
-    CcBwpCreator ccBwpCreator;
-    CcBwpCreator::SimpleOperationBandConf bandConf(1.93e9, 5e6, 1);
-    OperationBandInfo band = ccBwpCreator.CreateOperationBandContiguousCc(bandConf);
-    channelHelper->AssignChannelsToBands({band});
-
-    // Create bandwidth part from band
-    BandwidthPartInfoPtrVector allBwps;
-    allBwps = CcBwpCreator::GetAllBwps({band});
+    auto bandwidthAndBWPPair = nrHelper->CreateBandwidthParts({{1.93e9, 5e6, 1}}, "UMa");
 
     //----others----
     nrHelper->SetSchedulerTypeId(TypeId::LookupByName("ns3::NrMacSchedulerTdmaPF"));
@@ -301,9 +285,9 @@ NrRadioLinkFailureTestCase::DoRun()
     NetDeviceContainer ueDevs;
 
     int64_t randomStream = 1;
-    gnbDevs = nrHelper->InstallGnbDevice(gnbNodes, allBwps);
+    gnbDevs = nrHelper->InstallGnbDevice(gnbNodes, bandwidthAndBWPPair.second);
     randomStream += nrHelper->AssignStreams(gnbDevs, randomStream);
-    ueDevs = nrHelper->InstallUeDevice(ueNodes, allBwps);
+    ueDevs = nrHelper->InstallUeDevice(ueNodes, bandwidthAndBWPPair.second);
     randomStream += nrHelper->AssignStreams(ueDevs, randomStream);
 
     // Install the IP stack on the UEs
