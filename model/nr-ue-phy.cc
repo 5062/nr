@@ -1118,8 +1118,14 @@ NrUePhy::DlData(const std::shared_ptr<DciInfoElementTdma>& dci)
 {
     NS_LOG_FUNCTION(this);
 
-    m_receptionEnabled = true;
     Time varTtiDuration = GetSymbolPeriod() * dci->m_numSym;
+
+    if (GetRbNum() != dci->m_rbgBitmask.size())
+    {
+        return varTtiDuration;
+    }
+
+    m_receptionEnabled = true;
     NS_ASSERT(dci->m_rnti == m_rnti);
     m_spectrumPhy->AddExpectedTb({dci->m_ndi,
                                   dci->m_tbSize,
