@@ -547,6 +547,8 @@ class NrUePhy : public NrPhy
     /// @brief Get the precoding matrix search engine
     Ptr<NrPmSearch> GetPmSearch() const;
 
+    void SetTargetGnb(Ptr<NrGnbNetDevice> gnbNetDev);
+
   protected:
     /**
      * @brief DoDispose method inherited from Object

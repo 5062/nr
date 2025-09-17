@@ -1789,6 +1789,7 @@ NrSpectrumPhy::ProcessReceivedPacketBurst()
                                                 ueRx->GetTargetGnb()->GetCellId(),
                                                 GetBwpId(),
                                                 cqi);
+
                 m_rxPacketTraceUe(traceParams);
 
                 if (m_enableDlDataPathlossTrace)

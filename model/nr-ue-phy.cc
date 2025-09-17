@@ -14,6 +14,7 @@
 
 #include "beam-manager.h"
 #include "nr-ch-access-manager.h"
+#include "nr-gnb-net-device.h"
 #include "nr-radio-bearer-tag.h"
 #include "nr-ue-net-device.h"
 #include "nr-ue-power-control.h"
@@ -1418,6 +1419,7 @@ void
 NrUePhy::DoStartCellSearch(uint16_t dlEarfcn)
 {
     NS_LOG_FUNCTION(this << dlEarfcn);
+    InitializeMessageList();
     DoSetInitialBandwidth();
 }
 
@@ -2104,6 +2106,12 @@ Ptr<NrPmSearch>
 NrUePhy::GetPmSearch() const
 {
     return m_pmSearch;
+}
+
+void
+NrUePhy::SetTargetGnb(Ptr<NrGnbNetDevice> gnbNetDev)
+{
+    DynamicCast<NrUeNetDevice>(m_netDevice)->SetTargetGnb(gnbNetDev);
 }
 
 } // namespace ns3

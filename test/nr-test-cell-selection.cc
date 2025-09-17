@@ -23,6 +23,7 @@
 #include "ns3/net-device-container.h"
 #include "ns3/node-container.h"
 #include "ns3/nr-channel-helper.h"
+#include "ns3/nr-epc-ue-nas.h"
 #include "ns3/nr-gnb-net-device.h"
 #include "ns3/nr-helper.h"
 #include "ns3/nr-point-to-point-epc-helper.h"
@@ -61,11 +62,11 @@ NrCellSelectionTestSuite::NrCellSelectionTestSuite()
     w = {
         // x, y, csgMember, checkPoint, cell1, cell2
         NrCellSelectionTestCase::UeSetup_t(0.0, 0.55, false, MilliSeconds(283), 1, 0),
-        NrCellSelectionTestCase::UeSetup_t(0.0, 0.45, false, MilliSeconds(283), 1, 0),
-        NrCellSelectionTestCase::UeSetup_t(0.5, 0.45, false, MilliSeconds(363), 1, 3),
-        NrCellSelectionTestCase::UeSetup_t(0.5, 0.0, true, MilliSeconds(283), 2, 4),
-        NrCellSelectionTestCase::UeSetup_t(1.0, 0.55, true, MilliSeconds(283), 3, 0),
-        NrCellSelectionTestCase::UeSetup_t(1.0, 0.45, true, MilliSeconds(283), 4, 0),
+        NrCellSelectionTestCase::UeSetup_t(0.0, 0.45, false, MilliSeconds(283), 3, 0),
+        NrCellSelectionTestCase::UeSetup_t(0.5, 0.45, false, MilliSeconds(363), 3, 0),
+        NrCellSelectionTestCase::UeSetup_t(0.5, 0.0, true, MilliSeconds(283), 3, 5),
+        NrCellSelectionTestCase::UeSetup_t(1.0, 0.55, true, MilliSeconds(283), 5, 0),
+        NrCellSelectionTestCase::UeSetup_t(1.0, 0.45, true, MilliSeconds(283), 7, 0),
     };
 
     AddTestCase(new NrCellSelectionTestCase("EPC, real RRC", true, false, 60.0 /* isd */, w),
@@ -76,11 +77,11 @@ NrCellSelectionTestSuite::NrCellSelectionTestSuite()
     w = {
         // x, y, csgMember, checkPoint, cell1, cell2
         NrCellSelectionTestCase::UeSetup_t(0.0, 0.55, false, MilliSeconds(266), 1, 0),
-        NrCellSelectionTestCase::UeSetup_t(0.0, 0.45, false, MilliSeconds(266), 1, 0),
-        NrCellSelectionTestCase::UeSetup_t(0.5, 0.45, false, MilliSeconds(346), 1, 3),
-        NrCellSelectionTestCase::UeSetup_t(0.5, 0.0, true, MilliSeconds(266), 2, 4),
-        NrCellSelectionTestCase::UeSetup_t(1.0, 0.55, true, MilliSeconds(266), 3, 0),
-        NrCellSelectionTestCase::UeSetup_t(1.0, 0.45, true, MilliSeconds(266), 4, 0),
+        NrCellSelectionTestCase::UeSetup_t(0.0, 0.45, false, MilliSeconds(266), 3, 0),
+        NrCellSelectionTestCase::UeSetup_t(0.5, 0.45, false, MilliSeconds(346), 3, 0),
+        NrCellSelectionTestCase::UeSetup_t(0.5, 0.0, true, MilliSeconds(266), 3, 5),
+        NrCellSelectionTestCase::UeSetup_t(1.0, 0.55, true, MilliSeconds(266), 5, 0),
+        NrCellSelectionTestCase::UeSetup_t(1.0, 0.45, true, MilliSeconds(266), 7, 0),
     };
 
     AddTestCase(new NrCellSelectionTestCase("EPC, ideal RRC", true, true, 60.0 /* isd */, w),
@@ -124,7 +125,7 @@ NrCellSelectionTestCase::NrCellSelectionTestCase(std::string name,
       m_ueSetupList(ueSetupList)
 {
     NS_LOG_FUNCTION(this << GetName());
-    m_lastState.resize(m_ueSetupList.size(), NrUeRrc::NUM_STATES);
+    m_lastState.resize(20, NrUeRrc::NUM_STATES);
 }
 
 NrCellSelectionTestCase::~NrCellSelectionTestCase()
@@ -245,6 +246,11 @@ NrCellSelectionTestCase::DoRun()
     // nrHelper->SetGnbDeviceAttribute("CsgIndication", BooleanValue(true));
     enbDevs.Add(nrHelper->InstallGnbDevice(enbNodes.Get(3), allBwps));
 
+    for (auto gnbIt = enbDevs.Begin(); gnbIt != enbDevs.End(); gnbIt++)
+    {
+        DynamicCast<NrGnbNetDevice>(*gnbIt)->ConfigureCell();
+    }
+
     NetDeviceContainer ueDevs;
     Time lastCheckPoint;
     NS_ASSERT(m_ueSetupList.size() == ueNodes.GetN());
@@ -265,6 +271,13 @@ NrCellSelectionTestCase::DoRun()
         NetDeviceContainer devs = nrHelper->InstallUeDevice(*itNode, allBwps);
         Ptr<NrUeNetDevice> ueDev = devs.Get(0)->GetObject<NrUeNetDevice>();
         NS_ASSERT(ueDev);
+
+        Ptr<NrEpcUeNas> ueNas = ueDev->GetNas();
+        NS_ASSERT(ueNas);
+
+        // Enable idle mode cell selection
+        Simulator::Schedule(MilliSeconds(20), &NrEpcUeNas::StartCellSelection, ueNas, 1);
+
         ueDevs.Add(devs);
         Simulator::Schedule(itSetup->checkPoint,
                             &NrCellSelectionTestCase::CheckPoint,
@@ -380,7 +393,9 @@ NrCellSelectionTestCase::CheckPoint(Ptr<NrUeNetDevice> ueDev,
     {
         NS_TEST_ASSERT_MSG_EQ(actualCellId,
                               expectedCellId1,
-                              "IMSI " << ueDev->GetImsi() << " has attached to an unexpected cell");
+                              "IMSI "
+                                  << ueDev->GetImsi() << " has attached to an unexpected cell "
+                                  << ueDev->GetNode()->GetObject<MobilityModel>()->GetPosition());
     }
     else
     {
