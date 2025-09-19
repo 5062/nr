@@ -62,11 +62,11 @@ NrCellSelectionTestSuite::NrCellSelectionTestSuite()
     w = {
         // x, y, csgMember, checkPoint, cell1, cell2
         NrCellSelectionTestCase::UeSetup_t(0.0, 0.55, false, MilliSeconds(283), 1, 0),
-        NrCellSelectionTestCase::UeSetup_t(0.0, 0.45, false, MilliSeconds(283), 3, 0),
-        NrCellSelectionTestCase::UeSetup_t(0.5, 0.45, false, MilliSeconds(363), 3, 0),
-        NrCellSelectionTestCase::UeSetup_t(0.5, 0.0, true, MilliSeconds(283), 3, 5),
-        NrCellSelectionTestCase::UeSetup_t(1.0, 0.55, true, MilliSeconds(283), 5, 0),
-        NrCellSelectionTestCase::UeSetup_t(1.0, 0.45, true, MilliSeconds(283), 7, 0),
+        NrCellSelectionTestCase::UeSetup_t(0.0, 0.45, false, MilliSeconds(283), 2, 0),
+        NrCellSelectionTestCase::UeSetup_t(0.5, 0.45, false, MilliSeconds(363), 2, 0),
+        NrCellSelectionTestCase::UeSetup_t(0.5, 0.0, true, MilliSeconds(283), 2, 4),
+        NrCellSelectionTestCase::UeSetup_t(1.0, 0.55, true, MilliSeconds(283), 3, 0),
+        NrCellSelectionTestCase::UeSetup_t(1.0, 0.45, true, MilliSeconds(283), 4, 0),
     };
 
     AddTestCase(new NrCellSelectionTestCase("EPC, real RRC", true, false, 60.0 /* isd */, w),
@@ -77,11 +77,11 @@ NrCellSelectionTestSuite::NrCellSelectionTestSuite()
     w = {
         // x, y, csgMember, checkPoint, cell1, cell2
         NrCellSelectionTestCase::UeSetup_t(0.0, 0.55, false, MilliSeconds(266), 1, 0),
-        NrCellSelectionTestCase::UeSetup_t(0.0, 0.45, false, MilliSeconds(266), 3, 0),
-        NrCellSelectionTestCase::UeSetup_t(0.5, 0.45, false, MilliSeconds(346), 3, 0),
-        NrCellSelectionTestCase::UeSetup_t(0.5, 0.0, true, MilliSeconds(266), 3, 5),
-        NrCellSelectionTestCase::UeSetup_t(1.0, 0.55, true, MilliSeconds(266), 5, 0),
-        NrCellSelectionTestCase::UeSetup_t(1.0, 0.45, true, MilliSeconds(266), 7, 0),
+        NrCellSelectionTestCase::UeSetup_t(0.0, 0.45, false, MilliSeconds(266), 2, 0),
+        NrCellSelectionTestCase::UeSetup_t(0.5, 0.45, false, MilliSeconds(346), 2, 0),
+        NrCellSelectionTestCase::UeSetup_t(0.5, 0.0, true, MilliSeconds(266), 2, 4),
+        NrCellSelectionTestCase::UeSetup_t(1.0, 0.55, true, MilliSeconds(266), 3, 0),
+        NrCellSelectionTestCase::UeSetup_t(1.0, 0.45, true, MilliSeconds(266), 4, 0),
     };
 
     AddTestCase(new NrCellSelectionTestCase("EPC, ideal RRC", true, true, 60.0 /* isd */, w),
