@@ -1672,7 +1672,7 @@ NrUeMeasurementsPiecewiseTestCase2::RecvMeasurementReportCallback(
                                   "Unexpected report content");
             auto it = measResults.measResultListEutra.begin();
             NS_ASSERT(it != measResults.measResultListEutra.end());
-            NS_ASSERT(it->physCellId == 3);
+            NS_ASSERT(it->physCellId == 2);
             NS_TEST_ASSERT_MSG_EQ(it->haveCgiInfo,
                                   false,
                                   "Report contains cgi-info, which is not supported");
@@ -1986,7 +1986,7 @@ NrUeMeasurementsPiecewiseTestCase3::RecvMeasurementReportCallback(
             NS_ASSERT(it != measResults.measResultListEutra.end());
             for (const auto& it : measResults.measResultListEutra)
             {
-                NS_ASSERT(it.physCellId == 3 || it.physCellId == 5);
+                NS_ASSERT(it.physCellId == 2 || it.physCellId == 3);
                 NS_TEST_ASSERT_MSG_EQ(it.haveCgiInfo,
                                       false,
                                       "Report contains cgi-info, which is not supported");
@@ -2579,7 +2579,7 @@ NrUeMeasurementsHandoverTestCase::RecvMeasurementReportCallback(std::string cont
         auto itMeasId = m_expectedSourceCellMeasId.find(measId);
         isCorrectMeasId = (itMeasId != m_expectedSourceCellMeasId.end());
     }
-    else if (cellId == 3)
+    else if (cellId == 2)
     {
         auto itMeasId = m_expectedTargetCellMeasId.find(measId);
         isCorrectMeasId = (itMeasId != m_expectedTargetCellMeasId.end());
@@ -2618,7 +2618,7 @@ NrUeMeasurementsHandoverTestCase::RecvMeasurementReportCallback(std::string cont
             auto it = measResults.measResultListEutra.begin();
             NS_ASSERT(it != measResults.measResultListEutra.end());
             NS_ASSERT(it->physCellId != cellId);
-            NS_ASSERT(it->physCellId <= 3);
+            NS_ASSERT(it->physCellId <= 2);
             NS_TEST_ASSERT_MSG_EQ(it->haveCgiInfo,
                                   false,
                                   "Report contains cgi-info, which is not supported");
