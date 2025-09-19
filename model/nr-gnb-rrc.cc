@@ -3157,7 +3157,8 @@ NrGnbRrc::AddUe(NrUeManager::State state, uint8_t componentCarrierId)
     m_ccmRrcSapProvider->AddUe(rnti, (uint8_t)state);
     m_ueMap.insert(std::pair<uint16_t, Ptr<NrUeManager>>(rnti, ueManager));
     ueManager->Configure();
-    const uint16_t cellId = ComponentCarrierToCellId(componentCarrierId);
+    const uint16_t cellId = ComponentCarrierToCellId(
+        componentCarrierId); //-1); // TODO: figure out how to properly fix FDD... crazy confusion
     NS_LOG_DEBUG(this << " New UE RNTI " << rnti << " cellId " << cellId << " srs CI "
                       << ueManager->GetSrsConfigurationIndex());
     m_newUeContextTrace(cellId, rnti);
