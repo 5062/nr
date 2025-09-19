@@ -739,7 +739,7 @@ NrHelper::InstallSingleGnbDevice(
     Ptr<NrGnbNetDevice> dev = m_gnbNetDeviceFactory.Create<NrGnbNetDevice>();
 
     NS_LOG_DEBUG("Creating gNB, cellId = " << m_cellIdCounter);
-    uint16_t cellId = m_cellIdCounter++; // New cellId
+    uint16_t cellId = m_cellIdCounter; // New cellId
     dev->SetCellId(cellId);
     dev->SetNode(n);
 
@@ -764,10 +764,10 @@ NrHelper::InstallSingleGnbDevice(
 
         cc->SetUlBandwidth(static_cast<uint16_t>(bwInKhz / 100));
         cc->SetDlBandwidth(static_cast<uint16_t>(bwInKhz / 100));
-        cc->SetDlEarfcn(1);              // Argh... handover not working
-        cc->SetUlEarfcn(1);              // Argh... handover not working
-        cc->SetCellId(cellId);           // All CCs have the same cellId
-        cc->SetCsgId(m_cellIdCounter++); // CSG IDs starts matching cellId, then gets incremented
+        cc->SetDlEarfcn(1);               // Argh... handover not working
+        cc->SetUlEarfcn(1);               // Argh... handover not working
+        cc->SetCellId(m_cellIdCounter++); // CCs start matching physical cell id, then increments
+        cc->SetCsgId(cellId);             // CSGs match physical cell id
 
         auto phy = CreateGnbPhy(
             n,
@@ -794,6 +794,12 @@ NrHelper::InstallSingleGnbDevice(
         }
 
         ccMap.insert(std::make_pair(bwpId, cc));
+    }
+
+    // Make sure cellId is incremented even if no BWPs are created
+    if (allBwps.size() == 0)
+    {
+        m_cellIdCounter++;
     }
 
     Ptr<NrGnbRrc> rrc = CreateObject<NrGnbRrc>();
