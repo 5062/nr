@@ -2074,19 +2074,16 @@ NrHelper::ConfigureUePhyToSib1FromCellId(uint16_t cellId, ns3::NrUeCphySapProvid
     NS_ASSERT(gnbMacScheduler);
 
     // todo: put this data into the actual SIB1 message, as part of ServingCellConfigCommonSIB
-    // These two are very important for the UE to be able to perform initial association
-    pProvider->SetSymbolsPerSlot(gnbPhy->GetSymbolsPerSlot());
-    pProvider->SetPattern(gnbPhy->GetPattern());
-    pProvider->SetDlCtrlSyms(gnbMac->GetDlCtrlSyms());
-    pProvider->SetUlCtrlSyms(gnbMac->GetUlCtrlSyms());
-
-    // RBs per RBG is non-standard option. Should we enforce 3GPP standard, based on num of RBs?
-    pProvider->SetNumRbPerRbg(gnbMac->GetNumRbPerRbg());
-
-    // This is not standard at all
-    pProvider->SetRbOverhead(gnbPhy->GetRbOverhead());
-    pProvider->SetDlAmc(DynamicCast<NrMacSchedulerNs3>(gnbMacScheduler)->GetDlAmc());
-    pProvider->SetTargetGnb(gnbNet);
+    auto macScheduler = DynamicCast<NrMacSchedulerNs3>(gnbMacScheduler);
+    pProvider->SetDlAmc(macScheduler->GetDlAmc());       // not standard
+    pProvider->SetDlCtrlSyms(gnbMac->GetDlCtrlSyms());   // should be in SIB1
+    pProvider->SetUlCtrlSyms(gnbMac->GetUlCtrlSyms());   // should be in SIB1
+    pProvider->SetNumRbPerRbg(gnbMac->GetNumRbPerRbg()); // Should enforce the 3GPP standard here?
+    pProvider->SetRbOverhead(gnbPhy->GetRbOverhead());   // not standard
+    pProvider->SetSymbolsPerSlot(gnbPhy->GetSymbolsPerSlot()); // should be in SIB1
+    pProvider->SetNumerology(gnbPhy->GetNumerology());         // should be in SIB1
+    pProvider->SetPattern(gnbPhy->GetPattern());               // should be in SIB1
+    pProvider->SetTargetGnb(gnbNet);                           // not standard
 }
 
 } // namespace ns3

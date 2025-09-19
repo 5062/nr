@@ -1015,8 +1015,10 @@ NrUePhy::DlCtrl(const std::shared_ptr<DciInfoElementTdma>& dci)
                       << +dci->m_symStart << "-" << +(dci->m_symStart + dci->m_numSym - 1)
                       << "\t start " << Simulator::Now() << " end "
                       << (Simulator::Now() + varTtiDuration));
-
-    m_tryToPerformLbt = true;
+    if (!m_lastSlotStart.IsZero())
+    {
+        m_tryToPerformLbt = true;
+    }
 
     m_spectrumPhy->AddExpectedDlCtrlEnd(Simulator::Now() + varTtiDuration);
 
