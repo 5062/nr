@@ -797,7 +797,7 @@ Nr3gppCalibration(Parameters& params)
     gnbNodes = gridScenario.GetBaseStations();
     ueNodes = gridScenario.GetUserTerminals();
     scenario = &gridScenario;
-
+    auto wraparoundModel = gridScenario.GetWraparoundModel();
     // Log the configuration
     std::cout << "\n    Topology configuration: " << gnbSites << " sites, " << sectors
               << " sectors/site, " << gnbNodes.GetN() << " cells, " << ueNodes.GetN() << " UEs\n";
@@ -994,7 +994,8 @@ Nr3gppCalibration(Parameters& params)
                                                   params.mimoPmiParams,
                                                   params.enableSubbandScheluder,
                                                   params.m_subbandCqiClamping,
-                                                  params.m_mcsCsiSource);
+                                                  params.m_mcsCsiSource,
+                                                  wraparoundModel);
     }
 
     // Check we got one valid helper
@@ -1092,8 +1093,8 @@ Nr3gppCalibration(Parameters& params)
                 else if (nrHelper != nullptr)
                 {
                     nrHelper->AttachToGnb(ueNetDev, gnbNetDev);
-                    auto uePhyBwp0{nrHelper->GetUePhy(ueNetDev, 0)};
-                    auto gnbPhyBwp0{nrHelper->GetGnbPhy(gnbNetDev, 0)};
+                    auto uePhyBwp0{NrHelper::GetUePhy(ueNetDev, 0)};
+                    auto gnbPhyBwp0{NrHelper::GetGnbPhy(gnbNetDev, 0)};
                     Vector gnbpos = gnbNetDev->GetNode()->GetObject<MobilityModel>()->GetPosition();
                     Vector uepos = ueNetDev->GetNode()->GetObject<MobilityModel>()->GetPosition();
                     double distance = CalculateDistance(gnbpos, uepos);
@@ -1499,7 +1500,7 @@ std::ostream&
 operator<<(std::ostream& os, const Parameters& parameters)
 {
     // Use p as shorthand for arg parametersx
-    auto p{parameters};
+    const auto& p{parameters};
 
 #define MSG(m)                                                                                     \
     os << "\n" << m << std::left << std::setw(40 - strlen(m)) << (strlen(m) > 0 ? ":" : "")
