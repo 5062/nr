@@ -739,7 +739,7 @@ NrHelper::InstallSingleGnbDevice(
     Ptr<NrGnbNetDevice> dev = m_gnbNetDeviceFactory.Create<NrGnbNetDevice>();
 
     NS_LOG_DEBUG("Creating gNB, cellId = " << m_cellIdCounter);
-    uint16_t cellId = m_cellIdCounter; // New cellId
+    uint16_t cellId = m_cellIdCounter++; // New cellId
     dev->SetCellId(cellId);
     dev->SetNode(n);
 
@@ -764,10 +764,11 @@ NrHelper::InstallSingleGnbDevice(
 
         cc->SetUlBandwidth(static_cast<uint16_t>(bwInKhz / 100));
         cc->SetDlBandwidth(static_cast<uint16_t>(bwInKhz / 100));
-        cc->SetDlEarfcn(1);               // Argh... handover not working
-        cc->SetUlEarfcn(1);               // Argh... handover not working
-        cc->SetCellId(m_cellIdCounter++); // CCs start matching physical cell id, then increments
-        cc->SetCsgId(cellId);             // CSGs match physical cell id
+        cc->SetDlEarfcn(1);   // Argh... handover not working
+        cc->SetUlEarfcn(1);   // Argh... handover not working
+        cc->SetCellId(cellId);       // CellId is set just for easier debugging
+        cc->SetBwpId(bwpId);         // CC BwpId is used to map BWPs to the correct CC PHY/MAC
+        cc->SetCsgId(0);
 
         auto phy = CreateGnbPhy(
             n,
@@ -794,12 +795,6 @@ NrHelper::InstallSingleGnbDevice(
         }
 
         ccMap.insert(std::make_pair(bwpId, cc));
-    }
-
-    // Make sure cellId is incremented even if no BWPs are created
-    if (allBwps.size() == 0)
-    {
-        m_cellIdCounter++;
     }
 
     Ptr<NrGnbRrc> rrc = CreateObject<NrGnbRrc>();
@@ -1132,7 +1127,8 @@ NrHelper::AttachToGnb(const Ptr<NetDevice>& ueDevice, const Ptr<NetDevice>& gnbD
     {
         gnbNetDev->GetPhy(i)->RegisterUe(ueNetDev->GetImsi(), ueNetDev);
         ueNetDev->GetPhy(i)->RegisterToGnb(gnbNetDev->GetBwpId(i));
-        ConfigureUePhyToSib1FromCellId(gnbNetDev->GetPhy(i)->GetCellId(),
+        ConfigureUePhyToSib1FromCellId(gnbNetDev->GetCellId(),
+                                       i,
                                        ueNetDev->GetRrc()->m_cphySapProvider.at(i));
         Ptr<NrEpcUeNas> ueNas = ueNetDev->GetNas();
         ueNas->Connect(gnbNetDev->GetBwpId(i), gnbNetDev->GetEarfcn(i));
@@ -2043,7 +2039,7 @@ NrHelper::IsMimoFeedbackEnabled() const
     NS_ABORT_MSG("Unsupported NrHelper::CsiFeedbackFlags combination");
 }
 
-std::pair<Ptr<NrGnbNetDevice>, uint16_t>
+Ptr<NrGnbNetDevice>
 NrHelper::RetrieveGnbNetDevFromCellId(uint16_t cellId)
 {
     // Search nodes for gNB PHY/MAC with corresponding cellId
@@ -2056,25 +2052,24 @@ NrHelper::RetrieveGnbNetDevFromCellId(uint16_t cellId)
         {
             auto device = node->GetDevice(deviceI);
             gnbNet = DynamicCast<NrGnbNetDevice>(device);
-            if (gnbNet && gnbNet->GetRrc()->HasCellId(cellId))
+            if (gnbNet && gnbNet->GetCellId() == cellId)
             {
-                auto offsetDevice = cellId - gnbNet->GetCellId();
-                return {gnbNet, offsetDevice};
+                return gnbNet;
             }
         }
     }
-    return {nullptr, 0};
+    return nullptr;
 }
 
 void
-NrHelper::ConfigureUePhyToSib1FromCellId(uint16_t cellId, ns3::NrUeCphySapProvider*& pProvider)
+NrHelper::ConfigureUePhyToSib1FromCellId(uint16_t cellId, uint16_t bwpId, ns3::NrUeCphySapProvider*& pProvider)
 {
-    auto [gnbNet, offsetDevice] = RetrieveGnbNetDevFromCellId(cellId);
+    auto gnbNet = RetrieveGnbNetDevFromCellId(cellId);
     NS_ASSERT(gnbNet);
 
-    Ptr<NrGnbPhy> gnbPhy = gnbNet->GetPhy(offsetDevice);
-    Ptr<NrGnbMac> gnbMac = gnbNet->GetMac(offsetDevice);
-    Ptr<NrMacScheduler> gnbMacScheduler = gnbNet->GetScheduler(offsetDevice);
+    Ptr<NrGnbPhy> gnbPhy = gnbNet->GetPhy(bwpId);
+    Ptr<NrGnbMac> gnbMac = gnbNet->GetMac(bwpId);
+    Ptr<NrMacScheduler> gnbMacScheduler = gnbNet->GetScheduler(bwpId);
     NS_ASSERT(gnbPhy);
     NS_ASSERT(gnbMac);
     NS_ASSERT(gnbMacScheduler);

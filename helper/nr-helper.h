@@ -975,8 +975,8 @@ class NrHelper : public Object
                          Ptr<NetDevice> sourceGnbDev,
                          uint16_t targetCellId);
 
-    static void ConfigureUePhyToSib1FromCellId(uint16_t id, ns3::NrUeCphySapProvider*& pProvider);
-    static std::pair<Ptr<NrGnbNetDevice>, uint16_t> RetrieveGnbNetDevFromCellId(uint16_t cellId);
+    static void ConfigureUePhyToSib1FromCellId(uint16_t id, uint16_t bwpId, ns3::NrUeCphySapProvider*& pProvider);
+    static Ptr<NrGnbNetDevice> RetrieveGnbNetDevFromCellId(uint16_t cellId);
 
   private:
     bool IsMimoFeedbackEnabled() const; ///< Let UE compute MIMO feedback with PMI and RI

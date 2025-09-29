@@ -1360,7 +1360,7 @@ NrUeRrc::EvaluateCellForSelection()
 
         for (auto phyIndex : {GetPrimaryDlIndex(), GetPrimaryUlIndex()})
         {
-            NrHelper::ConfigureUePhyToSib1FromCellId(m_cellId, m_cphySapProvider.at(phyIndex));
+            NrHelper::ConfigureUePhyToSib1FromCellId(m_cellId, phyIndex, m_cphySapProvider.at(phyIndex));
         }
         // Once the UE is connected, m_connectionPending is
         // set to false. So, when RLF occurs and UE performs
