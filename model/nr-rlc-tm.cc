@@ -63,6 +63,13 @@ NrRlcTm::DoTransmitPdcpPdu(Ptr<Packet> p)
 {
     NS_LOG_FUNCTION(this << m_rnti << (uint32_t)m_lcid << p->GetSize());
 
+#ifdef NS3_ASSERT_ENABLE
+    uint32_t upToDateTxBufferSize = 0;
+    for (const auto& pdu: m_txBuffer)
+        upToDateTxBufferSize += pdu.m_pdu->GetSize();
+    NS_ASSERT(m_txBufferSize == upToDateTxBufferSize);
+#endif
+
     if (m_txBufferSize + p->GetSize() <= m_maxTxBufferSize)
     {
         NS_LOG_LOGIC("Tx Buffer: New packet added");
@@ -114,6 +121,13 @@ NrRlcTm::DoNotifyTxOpportunity(NrMacSapUser::TxOpportunityParameters txOpParams)
                                                   << " (PDU size: " << packet->GetSize() << ")");
         return;
     }
+
+#ifdef NS3_ASSERT_ENABLE
+    uint32_t upToDateTxBufferSize = 0;
+    for (const auto& pdu: m_txBuffer)
+        upToDateTxBufferSize += pdu.m_pdu->GetSize();
+    NS_ASSERT(m_txBufferSize == upToDateTxBufferSize);
+#endif
 
     m_txBufferSize -= packet->GetSize();
     m_txBuffer.erase(m_txBuffer.begin());
