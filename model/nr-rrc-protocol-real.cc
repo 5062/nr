@@ -271,11 +271,9 @@ UeRrcProtocolReal::SetGnbRrcSapProvider()
                 {
                     continue;
                 }
-                auto cells = gnbDev->GetCellIds();
-                // Populate a table to avoid repeating this
-                for (auto cell : cells)
+                if (gnbDev->GetCellId() == cellId)
                 {
-                    m_knownGnb[cell] = gnbDev;
+                    m_knownGnb[cellId] = gnbDev;
                 }
             }
         }
