@@ -1527,11 +1527,11 @@ NrGnbMac::DoAddLc(NrGnbCmacSapProvider::LcInfo lcinfo, NrMacSapUser* msu)
     // see FF LTE MAC Scheduler
     // Interface Specification v1.11,
     // 4.3.4 logicalChannelConfigListElement
-    struct NrMacCschedSapProvider::CschedLcConfigReqParameters params;
+    struct NrMacCschedSapProvider::CschedLcConfigReqParameters params{};
     params.m_rnti = lcinfo.rnti;
     params.m_reconfigureFlag = false;
 
-    struct nr::LogicalChannelConfigListElement_s lccle;
+    struct nr::LogicalChannelConfigListElement_s lccle{};
     lccle.m_logicalChannelIdentity = lcinfo.lcId;
     lccle.m_logicalChannelGroup = lcinfo.lcGroup;
     lccle.m_direction = nr::LogicalChannelConfigListElement_s::DIR_BOTH;
