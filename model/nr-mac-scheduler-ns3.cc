@@ -854,10 +854,9 @@ NrMacSchedulerNs3::BSRReceivedFromUe(const MacCeElement& bsr)
         auto itLcg = UeInfoOf(*itUe)->m_ulLCG.find(lcg);
         if (itLcg == UeInfoOf(*itUe)->m_ulLCG.end())
         {
-            // NS_ABORT_MSG_IF(bufSize > 0,
-            //                 "LCG " << static_cast<uint32_t>(lcg) << " not found for UE "
-            //                        << itUe->second->m_rnti);
-            NS_LOG_DEBUG("BSR does not match an established lcg");
+            NS_ABORT_MSG_IF(bufSize > 0,
+                            "LCG " << static_cast<uint32_t>(lcg) << " not found for UE "
+                                   << itUe->second->m_rnti);
             continue;
         }
 
