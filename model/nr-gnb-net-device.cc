@@ -204,7 +204,7 @@ NrGnbNetDevice::SetCellId(uint16_t cellId)
 }
 
 uint16_t
-NrGnbNetDevice::GetBwpId(uint8_t index) const
+NrGnbNetDevice::GetCellId(uint8_t index) const
 {
     NS_LOG_FUNCTION(this);
     return m_ccMap.at(index)->GetCellId();
