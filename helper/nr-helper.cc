@@ -1126,12 +1126,13 @@ NrHelper::AttachToGnb(const Ptr<NetDevice>& ueDevice, const Ptr<NetDevice>& gnbD
     for (uint32_t i = 0; i < gnbNetDev->GetCcMapSize(); ++i)
     {
         gnbNetDev->GetPhy(i)->RegisterUe(ueNetDev->GetImsi(), ueNetDev);
-        ueNetDev->GetPhy(i)->RegisterToGnb(gnbNetDev->GetBwpId(i));
+        ueNetDev->GetPhy(i)->RegisterToGnb(gnbNetDev->GetCellId());
         ConfigureUePhyToSib1FromCellId(gnbNetDev->GetCellId(),
                                        i,
                                        ueNetDev->GetRrc()->m_cphySapProvider.at(i));
         Ptr<NrEpcUeNas> ueNas = ueNetDev->GetNas();
-        ueNas->Connect(gnbNetDev->GetBwpId(i), gnbNetDev->GetEarfcn(i));
+        if (i == 0)
+        ueNas->Connect(gnbNetDev->GetCellId(), gnbNetDev->GetEarfcn(i));
 
         if (IsMimoFeedbackEnabled())
         {
@@ -1596,7 +1597,7 @@ NrDrbActivator::ActivateDrb(uint64_t imsi, uint16_t cellId, uint16_t rnti)
     {
         Ptr<NrUeRrc> ueRrc = m_ueDevice->GetObject<NrUeNetDevice>()->GetRrc();
         NS_ASSERT(ueRrc->GetState() == NrUeRrc::CONNECTED_NORMALLY);
-        uint16_t rnti = ueRrc->GetRnti();
+        NS_ASSERT(rnti == ueRrc->GetRnti());
         Ptr<const NrGnbNetDevice> nrGnbDevice =
             m_ueDevice->GetObject<NrUeNetDevice>()->GetTargetGnb();
         Ptr<NrGnbRrc> gnbRrc = nrGnbDevice->GetObject<NrGnbNetDevice>()->GetRrc();
