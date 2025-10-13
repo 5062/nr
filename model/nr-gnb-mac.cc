@@ -572,8 +572,10 @@ NrGnbMac::IsHarqReTxEnable() const
 void
 NrGnbMac::ReceiveRachPreamble(uint32_t raId)
 {
+    NS_LOG_FUNCTION(this);
     Ptr<NrRachPreambleMessage> rachMsg = Create<NrRachPreambleMessage>();
     rachMsg->SetSourceBwp(GetBwpId());
+    rachMsg->SetRapId(raId);
     m_macRxedCtrlMsgsTrace(m_currentSlot, GetCellId(), raId, GetBwpId(), rachMsg);
 
     ++m_receivedRachPreambleCount[raId];
@@ -628,6 +630,11 @@ NrGnbMac::DoSlotDlIndication(const SfnSf& sfnSf, LteNrTddSlotType type)
     {
         NrMacSchedSapProvider::SchedDlCqiInfoReqParameters dlCqiInfoReq;
         dlCqiInfoReq.m_sfnsf = sfnSf;
+
+        // todo: find better way to clear pending CQI removed after used is removed from cell
+        erase_if(m_dlCqiReceived, [this](auto& dlCqiInfo) {
+            return m_rlcAttached.find(dlCqiInfo.m_rnti) == m_rlcAttached.end();
+        });
 
         dlCqiInfoReq.m_cqiList.insert(dlCqiInfoReq.m_cqiList.begin(),
                                       m_dlCqiReceived.begin(),
@@ -1471,11 +1478,12 @@ void
 NrGnbMac::DoRemoveUe(uint16_t rnti)
 {
     NS_LOG_FUNCTION(this << " rnti=" << rnti);
-    NrMacCschedSapProvider::CschedUeReleaseReqParameters params;
+    NrMacCschedSapProvider::CschedUeReleaseReqParameters params{};
     params.m_rnti = rnti;
     m_macCschedSapProvider->CschedUeReleaseReq(params);
     m_miDlHarqProcessesPackets.erase(rnti);
     m_rlcAttached.erase(rnti);
+    erase_if(m_ulCeReceived, [rnti](auto& macCeElement) { return macCeElement.m_rnti == rnti; });
 
     // remove unprocessed preamble received for RACH during handover
     auto jt = m_allocatedNcRaPreambleMap.begin();
@@ -1519,29 +1527,26 @@ NrGnbMac::DoAddLc(NrGnbCmacSapProvider::LcInfo lcinfo, NrMacSapUser* msu)
     // see FF LTE MAC Scheduler
     // Interface Specification v1.11,
     // 4.3.4 logicalChannelConfigListElement
-    if (lcinfo.lcId != 0)
-    {
-        struct NrMacCschedSapProvider::CschedLcConfigReqParameters params;
-        params.m_rnti = lcinfo.rnti;
-        params.m_reconfigureFlag = false;
+    struct NrMacCschedSapProvider::CschedLcConfigReqParameters params{};
+    params.m_rnti = lcinfo.rnti;
+    params.m_reconfigureFlag = false;
 
-        struct nr::LogicalChannelConfigListElement_s lccle;
-        lccle.m_logicalChannelIdentity = lcinfo.lcId;
-        lccle.m_logicalChannelGroup = lcinfo.lcGroup;
-        lccle.m_direction = nr::LogicalChannelConfigListElement_s::DIR_BOTH;
-        lccle.m_qci = lcinfo.qci;
-        lccle.m_eRabMaximulBitrateUl = lcinfo.mbrUl;
-        lccle.m_eRabMaximulBitrateDl = lcinfo.mbrDl;
-        lccle.m_eRabGuaranteedBitrateUl = lcinfo.gbrUl;
-        lccle.m_eRabGuaranteedBitrateDl = lcinfo.gbrDl;
+    struct nr::LogicalChannelConfigListElement_s lccle{};
+    lccle.m_logicalChannelIdentity = lcinfo.lcId;
+    lccle.m_logicalChannelGroup = lcinfo.lcGroup;
+    lccle.m_direction = nr::LogicalChannelConfigListElement_s::DIR_BOTH;
+    lccle.m_qci = lcinfo.qci;
+    lccle.m_eRabMaximulBitrateUl = lcinfo.mbrUl;
+    lccle.m_eRabMaximulBitrateDl = lcinfo.mbrDl;
+    lccle.m_eRabGuaranteedBitrateUl = lcinfo.gbrUl;
+    lccle.m_eRabGuaranteedBitrateDl = lcinfo.gbrDl;
 
-        lccle.m_qosBearerType = static_cast<nr::LogicalChannelConfigListElement_s::QosBearerType_e>(
-            lcinfo.resourceType);
+    lccle.m_qosBearerType =
+        static_cast<nr::LogicalChannelConfigListElement_s::QosBearerType_e>(lcinfo.resourceType);
 
-        params.m_logicalChannelConfigList.push_back(lccle);
+    params.m_logicalChannelConfigList.push_back(lccle);
 
-        m_macCschedSapProvider->CschedLcConfigReq(params);
-    }
+    m_macCschedSapProvider->CschedLcConfigReq(params);
 }
 
 void
@@ -1568,7 +1573,7 @@ NrGnbMac::UeUpdateConfigurationReq(NrGnbCmacSapProvider::UeConfig params)
 {
     NS_LOG_FUNCTION(this);
     // propagates to scheduler
-    NrMacCschedSapProvider::CschedUeConfigReqParameters req;
+    NrMacCschedSapProvider::CschedUeConfigReqParameters req{};
     req.m_rnti = params.m_rnti;
     req.m_transmissionMode = params.m_transmissionMode;
     req.m_beamId = m_phySapProvider->GetBeamId(params.m_rnti);

@@ -8,6 +8,7 @@
 #include "cc-bwp-helper.h"
 #include "ideal-beamforming-helper.h"
 #include "nr-bearer-stats-connector.h"
+#include "nr-epc-helper.h"
 #include "nr-mac-scheduling-stats.h"
 
 #include "ns3/net-device-container.h"
@@ -16,6 +17,7 @@
 #include "ns3/nr-control-messages.h"
 #include "ns3/nr-eps-bearer.h"
 #include "ns3/nr-spectrum-phy.h"
+#include "ns3/nr-ue-cphy-sap.h"
 #include "ns3/object-factory.h"
 
 namespace ns3
@@ -26,7 +28,6 @@ class NrGnbPhy;
 class SpectrumChannel;
 class NrSpectrumValueHelper;
 class NrGnbMac;
-class NrEpcHelper;
 class NrEpcTft;
 class NrBearerStatsCalculator;
 class NrMacRxTrace;
@@ -973,6 +974,9 @@ class NrHelper : public Object
                          Ptr<NetDevice> ueDev,
                          Ptr<NetDevice> sourceGnbDev,
                          uint16_t targetCellId);
+
+    static void ConfigureUePhyToSib1FromCellId(uint16_t id, uint16_t bwpId, ns3::NrUeCphySapProvider*& pProvider);
+    static Ptr<NrGnbNetDevice> RetrieveGnbNetDevFromCellId(uint16_t cellId);
 
   private:
     bool IsMimoFeedbackEnabled() const; ///< Let UE compute MIMO feedback with PMI and RI

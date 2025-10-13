@@ -145,6 +145,11 @@ class NrUePhy : public NrPhy
      */
     double GetRsrp() const;
 
+    void SetNumQoutEvalSf(uint16_t numSubframes);
+    void SetNumQinEvalSf(uint16_t numSubframes);
+    uint16_t GetNumQoutEvalSf() const;
+    uint16_t GetNumQinEvalSf() const;
+
     /**
      * @brief Get NR uplink power control entity
      *
@@ -541,6 +546,8 @@ class NrUePhy : public NrPhy
 
     /// @brief Get the precoding matrix search engine
     Ptr<NrPmSearch> GetPmSearch() const;
+
+    void SetTargetGnb(Ptr<NrGnbNetDevice> gnbNetDev);
 
   protected:
     /**
@@ -1055,7 +1062,7 @@ class NrUePhy : public NrPhy
     TracedCallback<uint16_t, uint16_t, double, double, bool, uint8_t> m_reportUeMeasurements;
 
     bool m_isConnected;
-    void DoNotifyConnectionSuccessful();
+    void NotifyConnectionSuccessful() override;
     /**
      * The 'Qin' attribute.
      * corresponds to 2% block error rate of a hypothetical PDCCH transmission

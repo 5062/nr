@@ -16,7 +16,7 @@
 #include "ns3/nstime.h"
 #include "ns3/simulator.h"
 
-NS_LOG_COMPONENT_DEFINE("nrRrcProtocolIdeal");
+NS_LOG_COMPONENT_DEFINE("NrRrcProtocolIdeal");
 
 namespace ns3
 {
@@ -154,13 +154,30 @@ NrUeRrcProtocolIdeal::DoSendMeasurementReport(NrRrcSap::MeasurementReport msg)
 void
 NrUeRrcProtocolIdeal::DoSendIdealUeContextRemoveRequest(uint16_t rnti)
 {
-    NS_FATAL_ERROR("NrUeRrcProtocolIdeal does not have RLF functionality yet");
+    NS_LOG_FUNCTION(this);
+
+    uint16_t cellId = m_rrc->GetCellId();
+    // re-initialize the RNTI and get the EnbLteRrcSapProvider for the
+    // eNB we are currently attached to or attempting random access to
+    // a target eNB
+    m_rnti = m_rrc->GetRnti();
+
+    NS_LOG_DEBUG("RNTI " << rnti << " sending UE context remove request to cell id " << cellId);
+    NS_ABORT_MSG_IF(m_rnti != rnti, "RNTI mismatch");
+
+    SetGnbRrcSapProvider(); // the provider has to be reset since the cell might have changed due to
+    // handover
+    // ideally informing eNB
+    Simulator::Schedule(RRC_IDEAL_MSG_DELAY,
+                        &NrGnbRrcSapProvider::RecvIdealUeContextRemoveRequest,
+                        m_gnbRrcSapProvider,
+                        m_rnti);
 }
 
 void
 NrUeRrcProtocolIdeal::SetGnbRrcSapProvider()
 {
-    uint16_t bwpId = m_rrc->GetCellId();
+    uint16_t cellId = m_rrc->GetCellId();
 
     // walk list of all nodes to get the peer gNB
     Ptr<NrGnbNetDevice> gnbDev;
@@ -173,20 +190,14 @@ NrUeRrcProtocolIdeal::SetGnbRrcSapProvider()
         for (int j = 0; (j < nDevs) && (!found); j++)
         {
             gnbDev = node->GetDevice(j)->GetObject<NrGnbNetDevice>();
-            if (gnbDev != nullptr)
+            if (gnbDev != nullptr && gnbDev->GetCellId() == cellId)
             {
-                for (uint32_t h = 0; h < gnbDev->GetCcMapSize(); ++h)
-                {
-                    if (gnbDev->GetBwpId(h) == bwpId)
-                    {
-                        found = true;
-                        break;
-                    }
-                }
+                found = true;
+                break;
             }
         }
     }
-    NS_ASSERT_MSG(found, " Unable to find gNB with BwpID =" << bwpId);
+    NS_ASSERT_MSG(found, " Unable to find gNB with CellID =" << cellId);
     m_gnbRrcSapProvider = gnbDev->GetRrc()->GetNrGnbRrcSapProvider();
     Ptr<NrGnbRrcProtocolIdeal> gnbRrcProtocolIdeal =
         gnbDev->GetRrc()->GetObject<NrGnbRrcProtocolIdeal>();
@@ -272,7 +283,6 @@ NrGnbRrcProtocolIdeal::DoSendSystemInformation(uint16_t cellId, NrRrcSap::System
 {
     NS_LOG_FUNCTION(this << cellId);
     // walk list of all nodes to get UEs with this cellId
-    Ptr<NrUeRrc> ueRrc;
     for (auto i = NodeList::Begin(); i != NodeList::End(); ++i)
     {
         Ptr<Node> node = *i;

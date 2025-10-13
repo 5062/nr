@@ -271,11 +271,9 @@ UeRrcProtocolReal::SetGnbRrcSapProvider()
                 {
                     continue;
                 }
-                auto cells = gnbDev->GetCellIds();
-                // Populate a table to avoid repeating this
-                for (auto cell : cells)
+                if (gnbDev->GetCellId() == cellId)
                 {
-                    m_knownGnb[cell] = gnbDev;
+                    m_knownGnb[cellId] = gnbDev;
                 }
             }
         }
@@ -535,7 +533,7 @@ NrGnbRrcProtocolReal::DoSendSystemInformation(uint16_t cellId, NrRrcSap::SystemI
             Ptr<NrUeNetDevice> ueDev = node->GetDevice(j)->GetObject<NrUeNetDevice>();
             if (ueDev)
             {
-                Ptr<NrUeRrc> ueRrc = ueDev->GetRrc();
+                ueRrc = ueDev->GetRrc();
                 NS_LOG_LOGIC("considering UE IMSI " << ueDev->GetImsi() << " that has cellId "
                                                     << ueRrc->GetCellId());
                 if (ueRrc->GetCellId() == cellId)

@@ -33,6 +33,7 @@ class TestGnbMac : public NrGnbMac
     void DoSlotDlIndication(const SfnSf& sfnSf, LteNrTddSlotType type) override;
     void DoSlotUlIndication(const SfnSf& sfnSf, LteNrTddSlotType type) override;
     void SetCurrentSfn(const SfnSf& sfn) override;
+    void TestAtEnd() const;
 
   private:
     std::vector<LteNrTddSlotType> m_pattern;
@@ -95,13 +96,18 @@ TestGnbMac::TestGnbMac(const std::string& pattern)
     }
 }
 
-TestGnbMac::~TestGnbMac()
+void
+TestGnbMac::TestAtEnd() const
 {
     NS_ASSERT_MSG(m_slotCreated.size() == m_pattern.size(),
                   "The number of created slot ("
                       << m_slotCreated.size() << ") is not equal to the pattern size "
                       << m_pattern.size() << ", we have to create " << m_totalSlotToCreate
                       << " slots");
+}
+
+TestGnbMac::~TestGnbMac()
+{
 }
 
 void
@@ -249,7 +255,7 @@ Ptr<NrGnbMac>
 NrPhyPatternTestCase::CreateMac(const Ptr<NrMacScheduler>& sched) const
 {
     Ptr<NrGnbMac> mac = CreateObject<TestGnbMac>(m_pattern);
-
+    Simulator::ScheduleDestroy([&mac]() { DynamicCast<TestGnbMac>(mac)->TestAtEnd(); });
     sched->SetMacSchedSapUser(mac->GetNrMacSchedSapUser());
     sched->SetMacCschedSapUser(mac->GetNrMacCschedSapUser());
 

@@ -487,8 +487,8 @@ NrHelper::InstallSingleUeDevice(
                         "A bandwidth of " << bwInKhz / 100.0 << " kHz cannot be represented");
         cc->SetUlBandwidth(static_cast<uint16_t>(bwInKhz / 100));
         cc->SetDlBandwidth(static_cast<uint16_t>(bwInKhz / 100));
-        cc->SetDlEarfcn(0); // Used for nothing..
-        cc->SetUlEarfcn(0); // Used for nothing..
+        cc->SetDlEarfcn(1); // Used for nothing..
+        cc->SetUlEarfcn(1); // Used for nothing..
 
         auto mac = CreateUeMac();
         cc->SetMac(mac);
@@ -764,10 +764,11 @@ NrHelper::InstallSingleGnbDevice(
 
         cc->SetUlBandwidth(static_cast<uint16_t>(bwInKhz / 100));
         cc->SetDlBandwidth(static_cast<uint16_t>(bwInKhz / 100));
-        cc->SetDlEarfcn(0);              // Argh... handover not working
-        cc->SetUlEarfcn(0);              // Argh... handover not working
-        cc->SetCellId(cellId);           // All CCs have the same cellId
-        cc->SetCsgId(m_cellIdCounter++); // CSG IDs starts matching cellId, then gets incremented
+        cc->SetDlEarfcn(1);   // Argh... handover not working
+        cc->SetUlEarfcn(1);   // Argh... handover not working
+        cc->SetCellId(cellId);       // CellId is set just for easier debugging
+        cc->SetBwpId(bwpId);         // CC BwpId is used to map BWPs to the correct CC PHY/MAC
+        cc->SetCsgId(0);
 
         auto phy = CreateGnbPhy(
             n,
@@ -1125,18 +1126,13 @@ NrHelper::AttachToGnb(const Ptr<NetDevice>& ueDevice, const Ptr<NetDevice>& gnbD
     for (uint32_t i = 0; i < gnbNetDev->GetCcMapSize(); ++i)
     {
         gnbNetDev->GetPhy(i)->RegisterUe(ueNetDev->GetImsi(), ueNetDev);
-        ueNetDev->GetPhy(i)->RegisterToGnb(gnbNetDev->GetBwpId(i));
-        ueNetDev->GetPhy(i)->SetDlAmc(
-            DynamicCast<NrMacSchedulerNs3>(gnbNetDev->GetScheduler(i))->GetDlAmc());
-        ueNetDev->GetPhy(i)->SetDlCtrlSyms(gnbNetDev->GetMac(i)->GetDlCtrlSyms());
-        ueNetDev->GetPhy(i)->SetUlCtrlSyms(gnbNetDev->GetMac(i)->GetUlCtrlSyms());
-        ueNetDev->GetPhy(i)->SetNumRbPerRbg(gnbNetDev->GetMac(i)->GetNumRbPerRbg());
-        ueNetDev->GetPhy(i)->SetRbOverhead(gnbNetDev->GetPhy(i)->GetRbOverhead());
-        ueNetDev->GetPhy(i)->SetSymbolsPerSlot(gnbNetDev->GetPhy(i)->GetSymbolsPerSlot());
-        ueNetDev->GetPhy(i)->SetNumerology(gnbNetDev->GetPhy(i)->GetNumerology());
-        ueNetDev->GetPhy(i)->SetPattern(gnbNetDev->GetPhy(i)->GetPattern());
+        ueNetDev->GetPhy(i)->RegisterToGnb(gnbNetDev->GetCellId());
+        ConfigureUePhyToSib1FromCellId(gnbNetDev->GetCellId(),
+                                       i,
+                                       ueNetDev->GetRrc()->m_cphySapProvider.at(i));
         Ptr<NrEpcUeNas> ueNas = ueNetDev->GetNas();
-        ueNas->Connect(gnbNetDev->GetBwpId(i), gnbNetDev->GetEarfcn(i));
+        if (i == 0)
+        ueNas->Connect(gnbNetDev->GetCellId(), gnbNetDev->GetEarfcn(i));
 
         if (IsMimoFeedbackEnabled())
         {
@@ -1601,7 +1597,7 @@ NrDrbActivator::ActivateDrb(uint64_t imsi, uint16_t cellId, uint16_t rnti)
     {
         Ptr<NrUeRrc> ueRrc = m_ueDevice->GetObject<NrUeNetDevice>()->GetRrc();
         NS_ASSERT(ueRrc->GetState() == NrUeRrc::CONNECTED_NORMALLY);
-        uint16_t rnti = ueRrc->GetRnti();
+        NS_ASSERT(rnti == ueRrc->GetRnti());
         Ptr<const NrGnbNetDevice> nrGnbDevice =
             m_ueDevice->GetObject<NrUeNetDevice>()->GetTargetGnb();
         Ptr<NrGnbRrc> gnbRrc = nrGnbDevice->GetObject<NrGnbNetDevice>()->GetRrc();
@@ -2042,6 +2038,54 @@ NrHelper::IsMimoFeedbackEnabled() const
         return true;
     }
     NS_ABORT_MSG("Unsupported NrHelper::CsiFeedbackFlags combination");
+}
+
+Ptr<NrGnbNetDevice>
+NrHelper::RetrieveGnbNetDevFromCellId(uint16_t cellId)
+{
+    // Search nodes for gNB PHY/MAC with corresponding cellId
+    Ptr<NrGnbNetDevice> gnbNet;
+
+    for (std::size_t nodeI = 0; nodeI < NodeList::GetNNodes(); nodeI++)
+    {
+        auto node = NodeList::GetNode(nodeI);
+        for (std::size_t deviceI = 0; deviceI < node->GetNDevices(); deviceI++)
+        {
+            auto device = node->GetDevice(deviceI);
+            gnbNet = DynamicCast<NrGnbNetDevice>(device);
+            if (gnbNet && gnbNet->GetCellId() == cellId)
+            {
+                return gnbNet;
+            }
+        }
+    }
+    return nullptr;
+}
+
+void
+NrHelper::ConfigureUePhyToSib1FromCellId(uint16_t cellId, uint16_t bwpId, ns3::NrUeCphySapProvider*& pProvider)
+{
+    auto gnbNet = RetrieveGnbNetDevFromCellId(cellId);
+    NS_ASSERT(gnbNet);
+
+    Ptr<NrGnbPhy> gnbPhy = gnbNet->GetPhy(bwpId);
+    Ptr<NrGnbMac> gnbMac = gnbNet->GetMac(bwpId);
+    Ptr<NrMacScheduler> gnbMacScheduler = gnbNet->GetScheduler(bwpId);
+    NS_ASSERT(gnbPhy);
+    NS_ASSERT(gnbMac);
+    NS_ASSERT(gnbMacScheduler);
+
+    // todo: put this data into the actual SIB1 message, as part of ServingCellConfigCommonSIB
+    auto macScheduler = DynamicCast<NrMacSchedulerNs3>(gnbMacScheduler);
+    pProvider->SetDlAmc(macScheduler->GetDlAmc());       // not standard
+    pProvider->SetDlCtrlSyms(gnbMac->GetDlCtrlSyms());   // should be in SIB1
+    pProvider->SetUlCtrlSyms(gnbMac->GetUlCtrlSyms());   // should be in SIB1
+    pProvider->SetNumRbPerRbg(gnbMac->GetNumRbPerRbg()); // Should enforce the 3GPP standard here?
+    pProvider->SetRbOverhead(gnbPhy->GetRbOverhead());   // not standard
+    pProvider->SetSymbolsPerSlot(gnbPhy->GetSymbolsPerSlot()); // should be in SIB1
+    pProvider->SetNumerology(gnbPhy->GetNumerology());         // should be in SIB1
+    pProvider->SetPattern(gnbPhy->GetPattern());               // should be in SIB1
+    pProvider->SetTargetGnb(gnbNet);                           // not standard
 }
 
 } // namespace ns3
