@@ -165,6 +165,8 @@ BeamformingTestCase::DoRun()
      */
     NetDeviceContainer gnbNetDevNc = nrHelper->InstallGnbDevice(gnbContainer, allBwps);
     NetDeviceContainer ueNetDevNc = nrHelper->InstallUeDevice(ueContainer, allBwps);
+    nrHelper->AssignStreams(gnbNetDevNc, 4);
+    nrHelper->AssignStreams(ueNetDevNc, 10);
 
     nrHelper->AttachToGnb(ueNetDevNc.Get(0), gnbNetDevNc.Get(0));
 
@@ -233,10 +235,10 @@ class TestNrIdealBeamforming : public TestSuite
                  {{ 10, -150, 0.0}, {0, 135}},
                  {{ 10, -120, 0.0}, {0, 135}},
                  {{ 10, -100, 0.0}, {0, 135}},
-                 {{ 10,  -50, 0.0}, {1, 135}},
+                 {{ 10,  -50, 0.0}, {0, 135}},
                  {{ 10,    0, 0.0}, {2, 135}},
-                 {{ 10,   20, 0.0}, {3, 135}},
-                 {{ 10,  100, 0.0}, {0, 135}},
+                 {{ 10,   20, 0.0}, {2, 135}},
+                 {{ 10,  100, 0.0}, {3, 135}},
                  {{ 10,  200, 0.0}, {0, 135}},
 
                  /**
